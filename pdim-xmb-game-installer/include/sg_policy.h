@@ -5,6 +5,9 @@
  * The existing 1.2 Manager's scanning rules are broader, intentionally:
  * this XMB installer must never create an entry Neutrino will reject. */
 int sg_iso_filename_allowed(const char *filename);
+/* New targets use PP.<9-char-SERIAL> (e.g. PP.SCUS97402). */
 int sg_target_partition(const char *filename,const char *game_id,
                         char *partition,size_t capacity);
+/* Read-only check for old PP.<TITLE>-<SERIAL> names (no migration). */
+int sg_legacy_partition_for_id(const char *partition,const char *game_id);
 #endif
