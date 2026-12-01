@@ -8,7 +8,7 @@
 
 **Baseline kept intact:** [v0.1 code](https://github.com/adamix95-lab/PSX_DVR_ISO_MANAGER/tree/feature/xmb-game-shortcuts/pdim-xmb-game-installer). [Official PDIM 1.2](https://github.com/adamix95-lab/PSX_DVR_ISO_MANAGER/releases/tag/1.2) is unchanged.
 
-Builds a **separate PlayStation 2 ELF**. It scans `dvr_pfs0:/ISO/` with the already tested DESR drivers, reads game IDs and downloaded PNG covers from the existing `PP.DVRISO/COVERS.IDX` and `PP.DVRISO/ART/`, and proposes a **new** `PP.<TITLE>-<GAMEID>` partition for each recognized title.
+Builds a **separate PlayStation 2 ELF**. It scans `dvr_pfs0:/ISO/` with the already tested DESR drivers, reads game IDs and downloaded PNG covers from the existing `PP.DVRISO/COVERS.IDX` and `PP.DVRISO/ART/`, and proposes a **new** `PP.<GAMEID>` partition (for example `PP.SCUS97402`) for each recognized title. The visible XMB title remains the game name. Existing `PP.<TITLE>-<GAMEID>` shortcuts are never renamed or overwritten.
 
 ### What is reused
 
@@ -75,7 +75,7 @@ Never invent a Game ID from a human ISO filename or a random PNG filename. An un
 
 - Enforce Neutrino FIX95-compatible ISO filenames: maximum 95 ASCII bytes, no traversal (`..`), control characters or `=` which would corrupt the boot argument.
 - **Re-read the actual Game ID from the ISO**, preferring its `SYSTEM.CNF/BOOT2` (with the same unique-executable fallback as the 1.2 Manager). Reject if `COVERS.IDX` is stale or mismatched.
-- Refuse **ambiguous duplicate partition names** when two different ISO names normalize to the same ten-character stem and Game ID.
+- Refuse **ambiguous duplicate partition names**. From 0.4, two ISO files with the same Game ID resolve to the same `PP.<GAMEID>` target and are blocked; old `PP.<TITLE>-<GAMEID>` targets for that serial are also detected and block new creation.
 - Decode and validate the entire source PNG (140 × 200) **before creating a partition**. Bad artwork never triggers a new APA allocation.
 - The exact 1.2 `PP.DVRISO` is mounted **read-only**; existing target partitions are never formatted or overwritten. PPAA writes are checked against the selected target, the original 3 sectors and the immutable per-game marker.
 
@@ -92,7 +92,7 @@ On the physical Sony PSX DESR-7000 **test READ-ONLY scan / SQUARE first** and re
 - TRIANGLE: verify the exact matching partition and assets, then register XMB (three PPAA sectors)
 - CIRCLE: exit
 
-Both **X and TRIANGLE** require a two-stage confirmation; hold L1+R1 and press X on the second screen. An existing target partition, any foreign marker or anything other than an exact `PP.<title>_<ID>` name will prevent installation. The original Sony game ISO, `PP.DVRISO` Neutrino, and the 1.2 release remain untouched.
+Both **X and TRIANGLE** require a two-stage confirmation; hold L1+R1 and press X on the second screen. An existing target partition, any foreign marker or anything other than the exact new `PP.<GAMEID>` name will prevent installation. A pre-existing legacy `PP.<TITLE>-<GAMEID>` target produces `FAIL -68` (no new allocation). The original Sony game ISO, `PP.DVRISO` Neutrino, and the 1.2 release remain untouched.
 
 **Cover prerequisite:** current 0.1 uses already downloaded PNGs. If absent, first use PDIM 1.2 TRIANGLE -> HTTPS to download art. Native HTTPS and PSXDatacenter descriptions/screenshot scraping are **NOT yet integrated in this ELF**.
 
