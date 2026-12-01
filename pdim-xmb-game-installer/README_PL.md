@@ -33,7 +33,7 @@ X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymani
 
 **Uwaga:** istniejący skrót Killzone utworzony za pomocą 0.1 może mieć inny KELF na HDD; nadal może pokazywać `FAIL -61` względem oficjalnego wzorca, choć gra działa. Zmiana ma umożliwić bezpieczne **przyszłe instalacje**. Nie łagodzi blokad cudzych partycji i XMB nagłówków.
 
-**Stan:** 0.4 jest nieprzetestowaną wersją eksperymentalną. Najpierw test wyłącznie SQUARE. Do zapisu APA wymagana jest zweryfikowana kopia sektorowa dysku i dalszy etap testów sprzętowych.
+**Stan:** 0.4 jest nieprzetestowaną wersją eksperymentalną. W dostarczonym buildzie domyślnie ustawiono `SAFE_RO=1` — przyciski **X i TRIANGLE są programowo wyłączone**, więc wykonujemy wyłącznie odczyt. Wersję instalującą (`SAFE_RO=0`) rozważymy dopiero po potwierdzeniu na DESR, że `KELF DECODE PASS`; i po wykonaniu sprawdzonej kopii sektorowej całego HDD.
 
 ## Poprawka 0.3.4 — CRC oficjalnego KELF w porównaniu z pamięcią EE
 

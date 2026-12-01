@@ -182,7 +182,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.4 TEST - HDD DVR\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.4 RO - HDD DVR\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -214,9 +214,15 @@ static void display(void) {
   scr_setXY(2,18);
   scr_printf("SQUARE    : INSPECT TARGET (READ ONLY)\n");
   scr_setXY(2,19);
+#if SG_SAFE_RO_BUILD
+  scr_printf("X         : DISABLED (READ-ONLY HARDWARE TEST)\n");
+  scr_setXY(2,20);
+  scr_printf("TRIANGLE  : DISABLED (NO APA WRITES)\n");
+#else
   scr_printf("X         : CREATE PARTITION + COPY FILES\n");
   scr_setXY(2,20);
   scr_printf("TRIANGLE  : REGISTER XMB (AFTER CORE PASS)\n");
+#endif
   scr_setXY(2,22);
   scr_printf("CIRCLE    : EXIT\n");
   scr_setXY(2,25);
@@ -261,6 +267,7 @@ static void pause_result(int rc) {
   clear_keys();
   for(;;) if(poll_keys()&(PAD_CROSS|PAD_CIRCLE)) break;
 }
+#if !SG_SAFE_RO_BUILD
 static int confirm_apa(const sg_game *g,int is_xmb) {
   scr_setbgcolor(0x000000);
   scr_setfontcolor(0xff4444);
@@ -308,6 +315,7 @@ static int confirm_apa(const sg_game *g,int is_xmb) {
        ((keys>>16)&(PAD_L1|PAD_R1))==(PAD_L1|PAD_R1)) return 1;
   }
 }
+#endif /* !SG_SAFE_RO_BUILD */
 int main(void) {
   /* FIRST application operation: before scr_init, IOP reset, and modules.
    * Snapshot the pinned blob while it is still the freshly loaded ELF.
@@ -316,7 +324,7 @@ int main(void) {
   sg_kelf_crc_entry=sg_kelf_compressed_crc();
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.4 TEST\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.4 RO\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
@@ -389,15 +397,23 @@ int main(void) {
       int check=id_rc<0?id_rc:sg_preflight(g,lang_en);
       if(check==-61)sg_diagnose_shortcut(g,lang_en);
       pause_result(check);
-    } else if(keys&PAD_CROSS){
-      if(!g->cover_available||!g->game_id[0]) {pause_result(-30);continue;}
-      if(!confirm_apa(g,0))continue;
-      scr_clear();scr_printf("INSTALL CORE: %s\n",g->partition);
-      pause_result(sg_install_core(g,lang_en));
-    } else if(keys&PAD_TRIANGLE) {
-      if(!confirm_apa(g,1))continue;
-      scr_clear();scr_printf("XMB REGISTER: %s\n",g->partition);
-      pause_result(sg_register_xmb(g,lang_en));
+    } else if(keys&(PAD_CROSS|PAD_TRIANGLE)) {
+#if SG_SAFE_RO_BUILD
+      scr_clear();
+      scr_printf("READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.\n");
+      pause_result(-98);
+#else
+      if(keys&PAD_CROSS) {
+        if(!g->cover_available||!g->game_id[0]){pause_result(-30);continue;}
+        if(!confirm_apa(g,0))continue;
+        scr_clear();scr_printf("INSTALL CORE: %s\n",g->partition);
+        pause_result(sg_install_core(g,lang_en));
+      }else {
+        if(!confirm_apa(g,1))continue;
+        scr_clear();scr_printf("XMB REGISTER: %s\n",g->partition);
+        pause_result(sg_register_xmb(g,lang_en));
+      }
+#endif
     }
   }
   padPortClose(0,0);

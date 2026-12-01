@@ -157,6 +157,10 @@ jobs:
           assert 'sg_kelf_crc_entry' in m and 'sg_kelf_crc_postinit' in m
           assert 'KELF PINNED:' in m and 'KELF ZSOURCE:' in m
           assert 'KELF DECODE:' in m and 'sg_kelf_prepare()' in m
+          assert 'SG_SAFE_RO_BUILD' in m
+          assert 'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in m
+          make=Path('pdim-xmb-game-installer/Makefile').read_text()
+          assert 'SAFE_RO ?= 1' in make
           payload=Path('pdim-xmb-game-installer/src/sg_kelf_payload.c').read_text()
           assert 'uncompress(execute_kelf' in payload
           assert 'SG_KELF_OFFICIAL_CRC' in payload
@@ -196,6 +200,8 @@ jobs:
           assert int.from_bytes(b[18:20],'little')==8
           assert b'PDIM XMB GAME INSTALLER' in b
           assert b'PP.DVRISO12' not in b
+          assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in b
+          assert b'FINAL CONFIRM: HOLD L1 + R1 AND PRESS X' not in b
           assert 1000000<len(b)<5000000, len(b)
           official=Path('pdim-xmb-game-installer/assets/EXECUTE.ELF').read_bytes()
           assert official[:64] not in b
@@ -204,7 +210,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PDIM-XMB-GAME-INSTALLER-v0.4-COMPRESSED-KELF-TEST
+          name: PDIM-XMB-GAME-INSTALLER-v0.4-READONLY-COMPRESSED-KELF
           path: out/PDIM_XMB_GAME_INSTALLER.ELF
           if-no-files-found: error
           retention-days: 21

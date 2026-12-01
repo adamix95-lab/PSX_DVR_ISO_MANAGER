@@ -9,7 +9,8 @@ IRX_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix _irx.o,$(COMMON_IRX))) $(BUILD)
 EE_OBJS := $(OBJECTS) $(BUILD)/ppaa_plan.o $(BUILD)/iso_utils.o $(BUILD)/cover_index.o $(BUILD)/execute_kelf_z.o $(BUILD)/osd_launcher.o $(IRX_OBJECTS)
 EE_LIBS := -lfileXio -lpad -lcdvd -ldebug -lpatches $(PS2SDK)/ports/lib/libpng.a $(PS2SDK)/ports/lib/libz.a -lm
 EE_INCS := -Iinclude -I../pdim-hdd-v1.2-installer/include -I../dvr-iso-manager/include -I$(PS2SDK)/ports/include
-EE_CFLAGS := -std=gnu11 -Os -Wall -Wextra -fdata-sections -ffunction-sections
+SAFE_RO ?= 1
+EE_CFLAGS := -std=gnu11 -Os -Wall -Wextra -fdata-sections -ffunction-sections -DSG_SAFE_RO_BUILD=$(SAFE_RO)
 EE_LDFLAGS := -Wl,--gc-sections
 .PHONY: all clean
 all: $(EE_BIN)
