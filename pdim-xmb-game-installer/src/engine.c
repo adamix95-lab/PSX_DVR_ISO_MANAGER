@@ -363,7 +363,9 @@ int sg_verify_mounted(const sg_game *g,int lang) {
 int sg_validate_payload(const sg_game *g,int lang,uint32_t *start,uint32_t *sectors) {
   int exist=sg_probe(g,start,sectors);
   if(exist!=1)return exist==0?-51:(exist==-2?-68:-50);
-  if(!*start||*sectors!=SG_SECTORS||*start>0x0FFFFFFF-11u)return -50;
+  if(!*start || *sectors!=SG_SECTORS ||
+     (uint64_t)(*start)+(*sectors)>SG_LBA28_LIMIT ||
+     *start>0x0FFFFFFF-11u)return -50;
   if(mount_target(g->partition,0)<0)return -52;
   int rc=sg_verify_mounted(g,lang);
   unmount_target();
@@ -467,7 +469,9 @@ int sg_install_core(const sg_game *g,int lang) {
   if(fd<0){unmount_source();return -53;}
   if(fileXioClose(fd)<0){unmount_source();return -53;}
   uint32_t start=0,sectors=0;
-  if(sg_probe(g,&start,&sectors)!=1||!start||sectors!=SG_SECTORS||start>0x0FFFFFFF-11u){
+  if(sg_probe(g,&start,&sectors)!=1 || !start ||
+     sectors!=SG_SECTORS || (uint64_t)start+sectors>SG_LBA28_LIMIT ||
+     start>0x0FFFFFFF-11u){
     unmount_source();return -50;
   }
   int zone=8192;
