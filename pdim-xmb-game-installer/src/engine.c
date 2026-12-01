@@ -1,5 +1,5 @@
 /* Standalone per-game XMB installer.
- * All target writes are restricted to one NEW PP.<title>-<GAMEID> PFS.
+ * All target writes are restricted to one NEW PP.<GAMEID> PFS.
  * The existing PP.DVRISO and DVR ISO filesystem are ALWAYS read-only.
  */
 #include "sg_installer.h"
@@ -121,9 +121,11 @@ int sg_probe(const sg_game *g,uint32_t *start,uint32_t *sectors) {
   iox_dirent_t item __attribute__((aligned(64)));
   int dd=fileXioDopen("hdd0:");
   if(dd<0)return -1;
-  int found=0,got;
+  int found=0,legacy=0,got;
   while((got=fileXioDread(dd,&item))>0) {
     item.name[sizeof(item.name)-1]=0;
+    if(sg_legacy_partition_for_id(item.name,g->game_id))
+      legacy=1; /* Existing old-named shortcut for this serial: no new APA. */
     if(!strcmp(item.name,g->partition)) {
       found++;
       if(start)*start=(uint32_t)item.stat.private_5;
@@ -132,6 +134,7 @@ int sg_probe(const sg_game *g,uint32_t *start,uint32_t *sectors) {
   }
   int close=fileXioDclose(dd);
   if(got<0||close<0||found>1)return -1;
+  if(legacy)return -2; /* Prevent duplicate after migration; never write old PP. */
   return found;
 }
 static int compare_name(const void *pa,const void *pb) {
@@ -274,9 +277,9 @@ int sg_scan(void) {
   parse_cover_index("pfs1:/COVERS.BAK",SG_ID_SOURCE_BACKUP);
   parse_scan_report();
   unmount_source();
-  /* The normalized name uses only 10 title letters and a Game ID.
-   * Two ISO filenames can still collide. Reject ALL involved entries:
-   * no ambiguous game may be installed to a shared partition name. */
+  /* The new name uses only Game ID, regardless of the ISO filename.
+   * Two different ISO files with the same ID share one APA name, so
+   * reject ALL entries with a conflicting target rather than overwrite. */
   unsigned char conflict[SG_COUNT]={0};
   for(int i=0;i<sg_count;i++)if(sg_games[i].partition[0]) {
     for(int j=i+1;j<sg_count;j++)if(sg_games[j].partition[0] &&
@@ -359,7 +362,7 @@ int sg_verify_mounted(const sg_game *g,int lang) {
 }
 int sg_validate_payload(const sg_game *g,int lang,uint32_t *start,uint32_t *sectors) {
   int exist=sg_probe(g,start,sectors);
-  if(exist!=1)return exist==0?-51:-50;
+  if(exist!=1)return exist==0?-51:(exist==-2?-68:-50);
   if(!*start||*sectors!=SG_SECTORS||*start>0x0FFFFFFF-11u)return -50;
   if(mount_target(g->partition,0)<0)return -52;
   int rc=sg_verify_mounted(g,lang);
@@ -379,7 +382,7 @@ int sg_preflight(const sg_game *g,int lang) {
   if(iso!=SG_ISO_ID_MATCH && g->id_source==SG_ID_SOURCE_ISO)
     return -62; /* a newly discovered ID requires a repeatable ISO probe */
   int rc=sg_probe(g,NULL,NULL);
-  if(rc<0)return -50;
+  if(rc<0)return rc==-2?-68:-50;
   if(rc==0) {
     /* Preflight must reject a damaged/unexpected source cover BEFORE APA
      * creation. The normalized PDIM HTTPS output is exactly 140x200. */
@@ -420,7 +423,8 @@ int sg_install_core(const sg_game *g,int lang) {
   if(iso<0)return iso==SG_ISO_ID_MISMATCH?-63:-62;
   if(iso!=SG_ISO_ID_MATCH && g->id_source==SG_ID_SOURCE_ISO)
     return -62;
-  if(sg_probe(g,NULL,NULL)!=0)return -50; /* existing partition never modified by CORE */
+  int target=sg_probe(g,NULL,NULL);
+  if(target!=0)return target==-2?-68:-50; /* existing/legacy target never modified */
   /* Require an intact source ART PNG and Neutrino before any APA change. */
   if(mount_source()<0)return -11;
   char src[100];snprintf(src,sizeof(src),"pfs1:/ART/%s_COV.png",g->game_id);
@@ -456,7 +460,8 @@ int sg_install_core(const sg_game *g,int lang) {
   /* Repeat integrity AND name uniqueness immediately before the first
    * irreversible APA allocation. Legacy PP.* partitions stay untouched. */
   if(sg_kelf_check()<0){unmount_source();return -69;}
-  if(sg_probe(g,NULL,NULL)!=0){unmount_source();return -50;}
+  target=sg_probe(g,NULL,NULL);
+  if(target!=0){unmount_source();return target==-2?-68:-50;}
   /* This is the FIRST write. From here a failure leaves a partial target. */
   fd=fileXioOpen(spec,FIO_O_RDWR|FIO_O_CREAT,0);
   if(fd<0){unmount_source();return -53;}
@@ -513,6 +518,7 @@ const char *sg_error(int rc) {
     case -65:return "DUPLICATE OR UNSAFE XMB PARTITION NAME";
     case -66:return "ISO ID SCAN UNSUPPORTED; NEED COVERS.IDX";
     case -67:return "ISO GAME ID NOT FOUND; NEED PDIM ART INDEX";
+    case -68:return "OLD-NAME SHORTCUT EXISTS FOR THIS GAME ID - NO NEW APA";
     case -69:return "OFFICIAL KELF CRC/SOURCE INVALID - APA WRITES BLOCKED";
     case -70:return "XMB HEADER IS FOREIGN / INVALID";
     case -71:return "XMB RAW SECTOR WRITE/VERIFY ERROR";
