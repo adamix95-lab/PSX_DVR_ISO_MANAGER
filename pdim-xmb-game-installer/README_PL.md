@@ -1,4 +1,4 @@
-# PDIM XMB GAME INSTALLER 0.3.3 — powtarzalność odczytu KELF
+# PDIM XMB GAME INSTALLER 0.3.4 — niezmienny wzorzec KELF i pomiary pamięci
 
 **Punkt odniesienia: v0.1 HARDWARE PASS.** Na Sony PSX DESR-7000 użytkownik utworzył skrót Killzone, a gra uruchomiła się z XMB. Wcześniej ręczny skrót ICO też działał.
 
@@ -20,6 +20,23 @@ Po wybraniu gry przygotowuje nową partycję APA/PFS `PP.<TYTUŁ>-<GAMEID>` (128
 - **O**: wyjście
 
 X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymania L1+R1 i naciśnięcia X**.
+
+## Poprawka 0.3.4 — CRC oficjalnego KELF w porównaniu z pamięcią EE
+
+**Nowe ustalenie:** każdy instalator 0.1–0.3.3 zawierał ten sam `EXECUTE.ELF` o długości dokładnie `2026464` bajty, SHA256 `b335a5010adc94635caf735b33229ce377f146f9c256974cc7fd2ebf38684b49`, CRC32 `60A08352`. Wersje 0.3.2 i 0.3.3 podawały natomiast w **czasie działania na konsoli** inne wartości *KELF EXPECT* (`CE2A17DF`, `187F903D`). Oznacza to, że wzorzec widziany w EE RAM lub algorytm weryfikacji odbiega od oryginalnego pliku. To nie jest dowód na zmianę KELF na HDD.
+
+Oryginalny plik ma również długi fragment zer, obejmujący offset `000EC7E0`, przy którym zawartość obu buforów różni się 8 bajtami. Sam ten offset nie stanowi dowodu, że XMB zmienia dane na HDD.
+
+**SQUARE w wersji 0.3.4** wypisuje nawet przy poprawnym PASS:
+- `KELF PINNED: CRC=60A08352 SIZE=2026464` — CRC z oficjalnej paczki, znany w czasie kompilacji;
+- `KELF EE ENTRY` — CRC wbudowanego KELF na samym początku `main()`, przed ekranem i inicjalizacją sterowników;
+- `KELF EE INIT` — CRC po uruchomieniu modułów oraz pada;
+- `KELF EE NOW` — CRC bezpośrednio przed SQUARE;
+- `KELF EE CURRENT` (przy FAIL) — CRC ponownie zmierzone podczas diagnostyki KELF i porównane do pliku na HDD.
+
+Jeżeli wynik `KELF EE ENTRY` różni się od `60A08352`, wzorzec odbiega od pliku źródłowego jeszcze przed inicjalizacją sterowników. Jeżeli dopiero późniejszy pomiar jest różny, wskazuje to na modyfikację w RAM podczas działania. Żaden z tych pomiarów nie zmienia KELF ani partycji.
+
+**Testowy ELF:** uruchom wyłącznie SQUARE. Nie używaj X ani TRIANGLE; rygorystyczne warunki przed zapisem APA pozostają niezmienione.
 
 ## Poprawka 0.3.3 — ustalenie źródła różnicy KELF
 

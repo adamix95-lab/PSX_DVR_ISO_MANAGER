@@ -2,7 +2,7 @@ name: PDIM Standalone XMB Game Installer (development)
 on:
   workflow_dispatch:
   push:
-    branches: [fix/xmb-v03-kelf-stability]
+    branches: [fix/xmb-v03-pinned-kelf-reference]
     paths:
       - 'pdim-xmb-game-installer/**'
       - '.github/workflows/build-pdim-xmb-game-installer.yml'
@@ -35,6 +35,14 @@ jobs:
           unzip -p /tmp/pdim-v12-hdd-official.zip PDIM_HDD_V12_INSTALLER/FILES/EXECUTE.ELF > pdim-xmb-game-installer/assets/EXECUTE.ELF
           echo '64e45abcd92b1096dc490d38fc0a20ac9959004a4286c4cb661f00019423b3ae  pdim-xmb-game-installer/assets/BOOT.ELF' | sha256sum -c -
           echo 'b335a5010adc94635caf735b33229ce377f146f9c256974cc7fd2ebf38684b49  pdim-xmb-game-installer/assets/EXECUTE.ELF' | sha256sum -c -
+          python3 - <<'PY'
+          from pathlib import Path
+          import zlib
+          raw=Path('pdim-xmb-game-installer/assets/EXECUTE.ELF').read_bytes()
+          assert len(raw)==2026464, len(raw)
+          assert zlib.crc32(raw)==0x60A08352, f'{zlib.crc32(raw):08X}'
+          print('PASS: Official immutable KELF size 2026464 CRC32 60A08352')
+          PY
       - name: Run host PPAA policy regression suite before cross-build
         shell: sh
         run: |
@@ -125,6 +133,14 @@ jobs:
           assert 'SG_EXEC_MAX_BYTES' in diag
           assert 'read_once(expected,size,&second,0)' in diag
           assert 'SG_EXEC_DIR_ERROR' in diag and 'SG_EXEC_OPEN_ERROR' in diag
+          header=Path('pdim-xmb-game-installer/include/sg_exec_probe.h').read_text()
+          assert '#define SG_KELF_PINNED_CRC  0x60A08352u' in header
+          assert '#define SG_KELF_PINNED_SIZE 2026464u' in header
+          assert 'sg_kelf_crc_entry' in m and 'sg_kelf_crc_postinit' in m
+          assert 'KELF PINNED:' in m and 'KELF EE ENTRY=' in m
+          assert 'KELF OFFICIAL:' in detail and 'KELF EE CURRENT:' in detail
+          assert 'sg_probe_execute(execute_kelf,size_execute_kelf,&kelf)' in detail
+          print('PASS: immutable official reference and three EE RAM snapshots before/after init')
           assert 'FIO_O_RDONLY' in diag
           assert 'fileXioWrite(' not in diag and 'fileXioFormat(' not in diag
           # Strict payload verification used before raw APA headers remains unchanged.
@@ -159,7 +175,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PDIM-XMB-GAME-INSTALLER-v0.3.3-KELF-STABILITY-RO
+          name: PDIM-XMB-GAME-INSTALLER-v0.3.4-PINNED-REFERENCE-RO
           path: out/PDIM_XMB_GAME_INSTALLER.ELF
           if-no-files-found: error
           retention-days: 21
