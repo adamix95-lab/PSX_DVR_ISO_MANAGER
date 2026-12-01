@@ -1,6 +1,6 @@
 # PDIM XMB GAME INSTALLER 0.4 BETA — guarded per-game XMB shortcut installer
 
-**Experimental branch:** `feature/xmb-v04-installer-beta`. Unlike the separately preserved `0.4 RO` test build, this branch builds with `SAFE_RO=0`, enabling carefully confirmed writes to create new shortcut partitions and register them in Sony PSX XMB. This WRITE BETA is **not yet hardware-tested**.
+**Development branch:** `feature/xmb-v04-safe-test-v05-metadata-plan`. GitHub Actions is configured to compile separate `READ_ONLY` (`SAFE_RO=1`) and `WRITE_BETA` (`SAFE_RO=0`) ELFs. The KELF decode has passed on DESR-7000, but **the new-partition XMB install path is not yet hardware-tested**. Do not use the write build before a full verified restorable sector backup.
 
 **Hardware baseline:** installer **0.1 HARDWARE PASS** on Sony PSX DESR-7000. The user successfully installed and launched **Killzone** from XMB. The earlier manual ICO XMB shortcut also worked.
 
@@ -75,7 +75,7 @@ Never invent a Game ID from a human ISO filename or a random PNG filename. An un
 
 - Enforce Neutrino FIX95-compatible ISO filenames: maximum 95 ASCII bytes, no traversal (`..`), control characters or `=` which would corrupt the boot argument.
 - **Re-read the actual Game ID from the ISO**, preferring its `SYSTEM.CNF/BOOT2` (with the same unique-executable fallback as the 1.2 Manager). Reject if `COVERS.IDX` is stale or mismatched.
-- Refuse **ambiguous duplicate partition names**. From 0.4, two ISO files with the same Game ID resolve to the same `PP.<GAMEID>` target and are blocked; old `PP.<TITLE>-<GAMEID>` targets for that serial are also detected and block new creation.
+- Refuse **ambiguous duplicate partition names**. From 0.4, two ISO files with the same Game ID resolve to the same `PP.<GAMEID>` target and are blocked; old `PP.<TITLE>-<GAMEID>` targets for that serial are also detected and block new creation. The full 128 MiB target must fit below the 137.44 GB LBA28 address ceiling tested on DESR-7000 (not an unrelated 40 GB cap).
 - Decode and validate the entire source PNG (140 × 200) **before creating a partition**. Bad artwork never triggers a new APA allocation.
 - The exact 1.2 `PP.DVRISO` is mounted **read-only**; existing target partitions are never formatted or overwritten. PPAA writes are checked against the selected target, the original 3 sectors and the immutable per-game marker.
 
