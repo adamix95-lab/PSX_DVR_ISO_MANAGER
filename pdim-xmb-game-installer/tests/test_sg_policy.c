@@ -3,13 +3,29 @@
 #include <string.h>
 #include "sg_policy.h"
 int main(void){
-  char p[32];
+  char p[32],q[32];
   assert(sg_iso_filename_allowed("ICO.iso"));
   assert(sg_iso_filename_allowed("Killzone.ISO"));
   assert(sg_target_partition("ICO.iso","SCES_507.60",p,sizeof(p)));
-  assert(!strcmp(p,"PP.ICO-SCES50760"));
+  assert(!strcmp(p,"PP.SCES50760"));
   assert(sg_target_partition("Killzone.ISO","SCUS_974.02",p,sizeof(p)));
-  assert(!strcmp(p,"PP.KILLZONE-SCUS97402"));
+  assert(!strcmp(p,"PP.SCUS97402"));
+  assert(sg_target_partition("MGS2.iso","SLUS_201.44",p,sizeof(p)));
+  assert(!strcmp(p,"PP.SLUS20144"));
+  assert(sg_target_partition("Metal Slug Anthology.iso","SLUS_214.50",p,sizeof(p)));
+  assert(!strcmp(p,"PP.SLUS21450"));
+  /* Different legal ISO filenames with the same Game ID share one target.
+   * The scanner must reject the duplicate, rather than overwriting either. */
+  assert(sg_target_partition("KILLZONE.iso","SCUS_974.02",p,sizeof(p)));
+  assert(sg_target_partition("different title.iso","SCUS_974.02",q,sizeof(q)));
+  assert(!strcmp(p,q));
+  assert(sg_legacy_partition_for_id("PP.KILLZONE-SCUS97402","SCUS_974.02"));
+  assert(sg_legacy_partition_for_id("PP.ICO-SCES50760","SCES_507.60"));
+  assert(!sg_legacy_partition_for_id("PP.KILLZONE-SCUS97402","SLUS_201.44"));
+  assert(!sg_legacy_partition_for_id("PP.SCUS97402","SCUS_974.02"));
+  assert(!sg_legacy_partition_for_id("PP.DVRISO","SCUS_974.02"));
+  assert(!sg_legacy_partition_for_id("PP.TOOLONGSTEM0-SCUS97402","SCUS_974.02"));
+  assert(!sg_legacy_partition_for_id("PP.NOT-VALID-SCUS97402","SCUS_974.02"));
   assert(!sg_iso_filename_allowed("broken..iso"));
   assert(!sg_iso_filename_allowed("malicious=name.iso"));
   assert(!sg_iso_filename_allowed("dir/game.iso"));
@@ -22,9 +38,8 @@ int main(void){
   assert(!sg_iso_filename_allowed(big));
   assert(!sg_target_partition("ICO.iso","NOT_AN_ID",p,sizeof(p)));
   assert(!sg_target_partition("ICO.iso","SCES_507.60",p,12));
+  assert(!p[0]);
   assert(!sg_target_partition("bad.iso/","SCES_507.60",p,sizeof(p)));
-  assert(sg_target_partition("Metal Slug Anthology.iso","SLUS_214.50",p,sizeof(p)));
-  assert(!strcmp(p,"PP.METALSLUGA-SLUS21450"));
-  puts("PASS: FIX95-safe filenames, deterministic APA names, buffer bounds.");
+  puts("PASS: ID-only APA names, legacy guard policy, FIX95 filenames, bounds.");
   return 0;
 }
