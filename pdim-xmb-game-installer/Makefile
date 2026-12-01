@@ -2,11 +2,11 @@
 VENDOR_IRX ?= ../repairbox/irx
 BUILD := build
 EE_BIN := $(BUILD)/PDIM_XMB_GAME_INSTALLER.ELF
-SOURCES := src/main.c src/engine.c src/sg_policy.c src/iso_id.c src/art_png.c src/sg_exec_probe.c src/xmb.c
+SOURCES := src/main.c src/engine.c src/sg_policy.c src/iso_id.c src/art_png.c src/sg_exec_probe.c src/sg_kelf_payload.c src/xmb.c
 OBJECTS := $(patsubst %.c,$(BUILD)/%.o,$(SOURCES))
 COMMON_IRX := iomanX fileXio ps2atad ps2fs bdm bdmfs_fatfs usbd usbmass_bd sio2man padman dvrdrv dvrfile
 IRX_OBJECTS := $(addprefix $(BUILD)/,$(addsuffix _irx.o,$(COMMON_IRX))) $(BUILD)/dev9_ns_irx.o $(BUILD)/ps2hdd_psx1_irx.o
-EE_OBJS := $(OBJECTS) $(BUILD)/ppaa_plan.o $(BUILD)/iso_utils.o $(BUILD)/cover_index.o $(BUILD)/execute_kelf.o $(BUILD)/osd_launcher.o $(IRX_OBJECTS)
+EE_OBJS := $(OBJECTS) $(BUILD)/ppaa_plan.o $(BUILD)/iso_utils.o $(BUILD)/cover_index.o $(BUILD)/execute_kelf_z.o $(BUILD)/osd_launcher.o $(IRX_OBJECTS)
 EE_LIBS := -lfileXio -lpad -lcdvd -ldebug -lpatches $(PS2SDK)/ports/lib/libpng.a $(PS2SDK)/ports/lib/libz.a -lm
 EE_INCS := -Iinclude -I../pdim-hdd-v1.2-installer/include -I../dvr-iso-manager/include -I$(PS2SDK)/ports/include
 EE_CFLAGS := -std=gnu11 -Os -Wall -Wextra -fdata-sections -ffunction-sections
@@ -40,15 +40,15 @@ $(BUILD)/dvrfile_irx.c: ../dvr-iso-manager/modules/dvrfile.irx
 $(BUILD)/%_irx.c: $(VENDOR_IRX)/pinned/%.irx
 	@mkdir -p $(dir $@)
 	$(PS2SDK)/bin/bin2c $< $@ $*_irx
-$(BUILD)/execute_kelf.c: assets/EXECUTE.ELF
+$(BUILD)/execute_kelf_z.c: assets/EXECUTE.ELF tools/make_kelf_source.py
 	@mkdir -p $(dir $@)
-	$(PS2SDK)/bin/bin2c $< $@ execute_kelf
+	python3 tools/make_kelf_source.py $< $@
 $(BUILD)/osd_launcher.c: assets/BOOT.ELF
 	@mkdir -p $(dir $@)
 	$(PS2SDK)/bin/bin2c $< $@ osd_launcher
 $(BUILD)/%_irx.o: $(BUILD)/%_irx.c
 	$(EE_CC) $(EE_CFLAGS) $(EE_INCS) -c $< -o $@
-$(BUILD)/execute_kelf.o: $(BUILD)/execute_kelf.c
+$(BUILD)/execute_kelf_z.o: $(BUILD)/execute_kelf_z.c
 	$(EE_CC) $(EE_CFLAGS) $(EE_INCS) -c $< -o $@
 $(BUILD)/osd_launcher.o: $(BUILD)/osd_launcher.c
 	$(EE_CC) $(EE_CFLAGS) $(EE_INCS) -c $< -o $@

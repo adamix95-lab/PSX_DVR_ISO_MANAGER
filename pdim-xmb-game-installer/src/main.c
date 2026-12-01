@@ -4,6 +4,7 @@
  */
 #include "sg_installer.h"
 #include "sg_exec_probe.h"
+#include "sg_kelf_payload.h"
 #include <libcdvd.h>
 #include <debug.h>
 #include <libpad.h>
@@ -39,9 +40,8 @@ MODULE(sio2man);
 MODULE(padman);
 MODULE(dvrdrv);
 MODULE(dvrfile);
-extern unsigned char execute_kelf[];
-extern unsigned int size_execute_kelf;
-/* Global read-only timing diagnostics: CRC of embedded KELF at two stages. */
+/* Global read-only timing diagnostics: compressed .rodata before drivers,
+ * verified decoded .bss after driver/PAD initialization. */
 uint32_t sg_kelf_crc_entry;
 uint32_t sg_kelf_crc_postinit;
 unsigned int sg_kelf_len_entry;
@@ -182,7 +182,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.3.4 - HDD DVR\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.4 TEST - HDD DVR\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -312,12 +312,11 @@ int main(void) {
   /* FIRST application operation: before scr_init, IOP reset, and modules.
    * Snapshot the pinned blob while it is still the freshly loaded ELF.
    * No PFS/APA reads or writes are involved here. */
-  sg_kelf_len_entry=size_execute_kelf;
-  sg_kelf_crc_entry=sg_kelf_len_entry==SG_KELF_PINNED_SIZE?
-        sg_crc_bytes(execute_kelf,(int)sg_kelf_len_entry):0;
+  sg_kelf_len_entry=sg_kelf_compressed_size();
+  sg_kelf_crc_entry=sg_kelf_compressed_crc();
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.3.4\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.4 TEST\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
@@ -329,9 +328,14 @@ int main(void) {
     scr_printf("PAD ERROR %d. NO DISK WRITE. REBOOT.\n",rc);
     for(;;) DelayThread(1000000);
   }
+  /* Decode only after both IOP/PAD init have completed. Bad source means
+   * read-only menu remains available but X/TRIANGLE are fail-closed. */
+  int kelf_rc=sg_kelf_prepare();
   sg_kelf_len_postinit=size_execute_kelf;
-  sg_kelf_crc_postinit=sg_kelf_len_postinit==SG_KELF_PINNED_SIZE?
+  sg_kelf_crc_postinit=kelf_rc==0?
         sg_crc_bytes(execute_kelf,(int)sg_kelf_len_postinit):0;
+  if(kelf_rc!=0)
+    scr_printf("KELF SOURCE ERROR %d - APA WRITES DISABLED\n",kelf_rc);
   buttons_prev=0xffff;
   rc=sg_scan();
   if(rc<0) {
@@ -368,12 +372,19 @@ int main(void) {
       scr_printf("KELF PINNED: CRC=%08lX SIZE=%lu\n",
           (unsigned long)SG_KELF_PINNED_CRC,
           (unsigned long)SG_KELF_PINNED_SIZE);
-      scr_printf("KELF EE ENTRY=%08lX INIT=%08lX NOW=%08lX\n",
-          (unsigned long)sg_kelf_crc_entry,
+      scr_printf("KELF ZSOURCE: SIZE=%lu CRC=%08lX\n",
+          (unsigned long)sg_kelf_len_entry,
+          (unsigned long)sg_kelf_crc_entry);
+      scr_printf("KELF ZCHECK: %s EXPECT=%08lX\n",
+          sg_kelf_compressed_crc()==sg_kelf_compressed_expected_crc()?
+            "PASS":"FAIL",
+          (unsigned long)sg_kelf_compressed_expected_crc());
+      scr_printf("KELF DECODE: INIT=%08lX NOW=%08lX %s\n",
           (unsigned long)sg_kelf_crc_postinit,
-          (unsigned long)current);
-      if(current!=SG_KELF_PINNED_CRC)
-        scr_printf("WARN: EE RAM REFERENCE CRC NOT PINNED SOURCE\n");
+          (unsigned long)current,
+          sg_kelf_check()==0?"PASS":"FAIL");
+      if(sg_kelf_check()!=0)
+        scr_printf("WARN: KELF SOURCE/RAM NOT VERIFIED; WRITES BLOCKED\n");
       int id_rc=sg_resolve_selected((sg_game *)g);
       int check=id_rc<0?id_rc:sg_preflight(g,lang_en);
       if(check==-61)sg_diagnose_shortcut(g,lang_en);

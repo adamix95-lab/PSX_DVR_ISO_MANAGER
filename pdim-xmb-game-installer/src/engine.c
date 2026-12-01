@@ -4,6 +4,7 @@
  */
 #include "sg_installer.h"
 #include "sg_exec_probe.h"
+#include "sg_kelf_payload.h"
 #include "iso_utils.h"
 #include "cover_index.h"
 #include "sg_policy.h"
@@ -21,8 +22,6 @@
 #include <fileXio_rpc.h>
 #include <io_common.h>
 
-extern unsigned char execute_kelf[];
-extern unsigned int size_execute_kelf;
 extern unsigned char osd_launcher[];
 extern unsigned int size_osd_launcher;
 extern uint32_t sg_kelf_crc_entry;
@@ -69,6 +68,8 @@ static int match_file(const char *file,const void *expected,size_t len) {
   return crc==sg_crc_bytes(expected,(int)len)?0:-1;
 }
 static int copy_new(const char *filename,const unsigned char *data,uint32_t bytes) {
+  /* Do not write a single byte of a corrupted decoded KELF to PFS. */
+  if(!strcmp(filename,"EXECUTE.ELF") && sg_kelf_check()<0)return -69;
   char path[160];
   if(snprintf(path,sizeof(path),"pfs0:/%s",filename)>=(int)sizeof(path))return -1;
   if(bytes==0||bytes>4*1024*1024u)return -1;
@@ -328,6 +329,7 @@ static int file_matches(const char *name,const char *text) {
   return match_file(name,text,strlen(text));
 }
 int sg_verify_mounted(const sg_game *g,int lang) {
+  if(sg_kelf_check()<0)return -69;
   char boot[512],exe[256],info[1024],mark[512],parsed[512];
   sg_build_boot(g,lang,boot,sizeof(boot));
   sg_build_execute(g,exe,sizeof(exe));
@@ -406,6 +408,8 @@ int sg_preflight(const sg_game *g,int lang) {
 }
 int sg_png_make_pair(const char *src,uint32_t *crc1,uint32_t *len1,uint32_t *crc2,uint32_t *len2);
 int sg_install_core(const sg_game *g,int lang) {
+  /* Verify official compressed source and decoded RAM BEFORE APA creation. */
+  if(sg_kelf_check()<0)return -69;
   if(!g||!g->cover_available||!desr_valid_game_id(g->game_id)||!g->partition[0] ||
      !sg_iso_filename_allowed(g->filename))return -30;
   /* Both checks happen before the first APA write. */
@@ -502,6 +506,7 @@ const char *sg_error(int rc) {
     case -65:return "DUPLICATE OR UNSAFE XMB PARTITION NAME";
     case -66:return "ISO ID SCAN UNSUPPORTED; NEED COVERS.IDX";
     case -67:return "ISO GAME ID NOT FOUND; NEED PDIM ART INDEX";
+    case -69:return "OFFICIAL KELF CRC/SOURCE INVALID - APA WRITES BLOCKED";
     case -70:return "XMB HEADER IS FOREIGN / INVALID";
     case -71:return "XMB RAW SECTOR WRITE/VERIFY ERROR";
     case -72:return "XMB TARGET IDENTITY CHANGED";
@@ -561,9 +566,9 @@ void sg_diagnose_shortcut(const sg_game *g,int lang) {
       scr_printf("DIAG: EXECUTE.ELF CRC MISMATCH\n");
     scr_printf("KELF OFFICIAL: SIZE=%lu CRC=%08lX\n",
        (unsigned long)SG_KELF_PINNED_SIZE,(unsigned long)SG_KELF_PINNED_CRC);
-    scr_printf("KELF EE ENTRY: SIZE=%lu CRC=%08lX\n",
+    scr_printf("KELF ZSOURCE: SIZE=%lu CRC=%08lX\n",
        (unsigned long)sg_kelf_len_entry,(unsigned long)sg_kelf_crc_entry);
-    scr_printf("KELF EE INIT: SIZE=%lu CRC=%08lX\n",
+    scr_printf("KELF EE DECODED: SIZE=%lu CRC=%08lX\n",
        (unsigned long)sg_kelf_len_postinit,(unsigned long)sg_kelf_crc_postinit);
     scr_printf("KELF EE CURRENT: SIZE=%lu CRC=%08lX\n",
        (unsigned long)kelf.expected_size,(unsigned long)kelf.expected_crc);

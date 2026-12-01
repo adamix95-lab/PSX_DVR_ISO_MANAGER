@@ -10,6 +10,7 @@
 #include <fileXio_rpc.h>
 #include <io_common.h>
 #include "sg_installer.h"
+#include "sg_kelf_payload.h"
 #include "ppaa_plan.h"
 
 #define B 512
@@ -32,6 +33,8 @@ static int write_sector(uint32_t lba,const unsigned char data[B]) {
   return rc<0?-1:0;
 }
 int sg_register_xmb(const sg_game *g,int lang) {
+  /* Never publish an XMB header with an untrusted executable payload. */
+  if(sg_kelf_check()<0)return -69;
   if(!g || !g->partition[0] || !g->game_id[0] || !g->cover_available)return -30;
   /* The original artwork index might refer to an ISO which has changed.
    * A detected *different* ID fails closed. An unidentifiable but readable
