@@ -49,9 +49,7 @@ int sg_register_xmb(const sg_game *g,int lang) {
   uint32_t start=0,sectors=0;
   int rc=sg_validate_payload(g,lang,&start,&sectors);
   if(rc<0)return rc;
-  if(start==0 || sectors!=SG_SECTORS ||
-     (uint64_t)start+sectors>SG_LBA28_LIMIT ||
-     start>0x0FFFFFFF-11u)return -72;
+  if(!sg_lba28_target_ok(start,sectors))return -72;
   char dev[56];snprintf(dev,sizeof(dev),"hdd0:%s",g->partition);
   iox_stat_t st;
   if(fileXioGetStat(dev,&st)<0 ||
