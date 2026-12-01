@@ -367,6 +367,9 @@ int sg_validate_payload(const sg_game *g,int lang,uint32_t *start,uint32_t *sect
   return rc;
 }
 int sg_preflight(const sg_game *g,int lang) {
+  /* A SQUARE PASS for a new target is safe to trust only if the
+   * reconstructed signed KELF is exactly the official pinned original. */
+  if(sg_kelf_check()<0)return -69;
   if(!g||!g->partition[0]||!g->cover_available||!g->game_id[0] ||
      !sg_iso_filename_allowed(g->filename))return -30;
   /* COVERS.IDX may be stale after someone replaces an ISO with a file
@@ -450,6 +453,10 @@ int sg_install_core(const sg_game *g,int lang) {
   if(n<0||close<0||!max_end||max_end+SG_SECTORS>SG_LBA28_LIMIT) {
     unmount_source();return -50;
   }
+  /* Repeat integrity AND name uniqueness immediately before the first
+   * irreversible APA allocation. Legacy PP.* partitions stay untouched. */
+  if(sg_kelf_check()<0){unmount_source();return -69;}
+  if(sg_probe(g,NULL,NULL)!=0){unmount_source();return -50;}
   /* This is the FIRST write. From here a failure leaves a partial target. */
   fd=fileXioOpen(spec,FIO_O_RDWR|FIO_O_CREAT,0);
   if(fd<0){unmount_source();return -53;}

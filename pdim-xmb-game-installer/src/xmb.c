@@ -79,6 +79,8 @@ int sg_register_xmb(const sg_game *g,int lang) {
   for(int i=0;i<3;i++)
     if(read_sector(sector+i,readback)<0||memcmp(readback,before[i],B))return -72;
 
+  /* Fresh source check at the last possible moment before raw LBA writes. */
+  if(sg_kelf_check()<0)return -69;
   /* Write the two text sectors first; descriptor sector LAST. */
   for(int i=1;i<=2;i++) {
     if(!memcmp(before[i],after[i],B))continue;

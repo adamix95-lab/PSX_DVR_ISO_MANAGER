@@ -182,7 +182,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.4 RO - HDD DVR\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.4 BETA - HDD\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -269,6 +269,9 @@ static void pause_result(int rc) {
 }
 #if !SG_SAFE_RO_BUILD
 static int confirm_apa(const sg_game *g,int is_xmb) {
+  /* Reject an invalid source BEFORE warning, and recheck after explicit
+   * confirmation. The write functions perform their own final gates. */
+  if(sg_kelf_check()<0)return 0;
   scr_setbgcolor(0x000000);
   scr_setfontcolor(0xff4444);
   scr_clear();
@@ -312,7 +315,8 @@ static int confirm_apa(const sg_game *g,int is_xmb) {
     unsigned keys=poll_keys();
     if((keys&0xffffu)&PAD_CIRCLE) return 0;
     if(((keys&0xffffu)&PAD_CROSS) &&
-       ((keys>>16)&(PAD_L1|PAD_R1))==(PAD_L1|PAD_R1)) return 1;
+       ((keys>>16)&(PAD_L1|PAD_R1))==(PAD_L1|PAD_R1))
+      return sg_kelf_check()==0;
   }
 }
 #endif /* !SG_SAFE_RO_BUILD */
@@ -324,7 +328,7 @@ int main(void) {
   sg_kelf_crc_entry=sg_kelf_compressed_crc();
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.4 RO\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.4 BETA\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
@@ -403,6 +407,7 @@ int main(void) {
       scr_printf("READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.\n");
       pause_result(-98);
 #else
+      if(sg_kelf_check()<0) {pause_result(-69);continue;}
       if(keys&PAD_CROSS) {
         if(!g->cover_available||!g->game_id[0]){pause_result(-30);continue;}
         if(!confirm_apa(g,0))continue;
