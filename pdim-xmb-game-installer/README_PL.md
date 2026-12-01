@@ -1,6 +1,6 @@
 # PDIM XMB GAME INSTALLER 0.4 BETA — instalowanie nowych skrótów XMB
 
-**Gałąź eksperymentalna:** `feature/xmb-v04-installer-beta`. W odróżnieniu od osobnej, przetestowanej na konsoli wersji **0.4 RO**, ten wariant ma `SAFE_RO=0` i pozwala utworzyć nową partycję APA/PFS oraz zarejestrować jej skrót w XMB. **Nie jest wydaniem oficjalnym ani w pełni zweryfikowaną wersją sprzętową.**
+**Gałąź rozwojowa:** `feature/xmb-v04-safe-test-v05-metadata-plan`. Workflow GitHub Actions przygotowuje osobne pliki `READ_ONLY` (`SAFE_RO=1`) i `WRITE_BETA` (`SAFE_RO=0`). Odtwarzanie KELF przeszło już testy na DESR-7000, ale **instalacja nowego skrótu z zapisem APA/PFS wymaga testu sprzętowego** i wcześniej wykonanej, zweryfikowanej kopii sektorowej HDD.
 
 **Punkt odniesienia: v0.1 HARDWARE PASS.** Na Sony PSX DESR-7000 użytkownik utworzył skrót Killzone, a gra uruchomiła się z XMB. Wcześniej ręczny skrót ICO też działał.
 
@@ -26,7 +26,7 @@ X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymani
 ## 0.4 BETA — kolejność testowania instalatora
 
 1. **SQUARE dla nowej gry** z `COVERS.IDX` i poprawną okładką w `PP.DVRISO/ART`. Oczekujemy `KELF DECODE: ... PASS` oraz `PASS (3)` / `PASS (5)` / `PASS (0)` zależnie od Live ISO ID. Żaden zapis nie występuje.
-2. **X → podwójne potwierdzenie → L1+R1+X** tworzy wyłącznie NOWĄ `PP.<TITLE>-<GAMEID>`. Wcześniejsza partycja blokuje instalację; nie ma automatycznego formatowania nadpisanej partycji.
+2. **X → podwójne potwierdzenie → L1+R1+X** tworzy wyłącznie NOWĄ `PP.<GAMEID>` (np. `PP.SCUS97402`). Wcześniejsza partycja blokuje instalację; nie ma automatycznego formatowania nadpisanej partycji. Cała partycja 128 MiB musi zmieścić się przed granicą LBA28: 137,44 GB, którą wcześniej sprawdziliśmy na DESR.
 3. **SQUARE ponownie**: kontrola plików `EXECUTE.ELF`, `BOOT.ELF`, `CNF`, `SHORTCUT.ID`, `info.sys`, dwóch jacketów. Tylko gdy kontrola jest poprawna, kontynuujemy.
 4. **TRIANGLE → podwójne potwierdzenie → L1+R1+X** rejestruje nagłówek XMB dopiero po ścisłej weryfikacji KELF, partycji APA, tożsamości Game ID i plików PFS.
 5. Uruchomienie gry z XMB i powtórzenie testu po wyłączeniu konsoli. Stary Killzone pozostaje nienaruszony.
