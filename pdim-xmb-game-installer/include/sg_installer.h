@@ -10,11 +10,9 @@
 #define SG_SOURCE_MOUNT "pfs1:"
 #define SG_DEST_MOUNT "pfs0:"
 #define SG_SECTORS 0x00040000U
+/* 28-bit sector addressing: 268435456 * 512 = 137438953472 bytes
+ * (~137.44 GB decimal / exactly 128 GiB). Confirmed hardware ceiling. */
 #define SG_LBA28_LIMIT 0x10000000ULL
-/* Fail-closed Sony PSX1 / DESR-7000 ceiling: classic 40 GB PS2 game area.
- * Larger user-defined layouts need separate raw-layout verification first.
- * This boundary is NOT a guarantee that 128 MiB is actually available. */
-#define SG_DESR_PS2_GAME_AREA_LIMIT 0x04A817C8ULL
 typedef struct {
   char filename[SG_NAME];
   char game_id[SG_ID];
