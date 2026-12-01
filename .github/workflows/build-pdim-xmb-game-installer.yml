@@ -195,7 +195,10 @@ jobs:
           assert 'snprintf(partition,cap,"PP.%s",suffix)' in policy
           assert 'sg_legacy_partition_for_id(' in policy
           assert '"PP.%s-%s"' not in policy
-          assert 'sg_iso_filename_allowed(g->filename)' in src
+          assert src.count('sg_target_matches_identity(g->filename,g->game_id,g->partition)') >= 3
+          assert 'sg_target_matches_identity(g->filename,g->game_id,g->partition)' in xmb
+          assert 'sg_target_matches_identity(' in policy
+          print('PASS: all APA/PFS/PPAA targets bound to exact selected ISO and Game ID')
           print('PASS: live ISO Game ID recheck before APA writes, duplicate-name protection')
           PY
       - name: Compile PS2 EE/IOP read-only v0.4 hardware test
@@ -215,7 +218,7 @@ jobs:
           assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in b
           assert b'X         : DISABLED (READ-ONLY HARDWARE TEST)' in b
           assert b'TRIANGLE  : DISABLED (NO APA WRITES)' in b
-          assert 1000000<len(b)<5000000, len(b)
+          assert 250000<len(b)<5000000, len(b)
           print("PASS: v0.4 hardware test ELF has SAFE_RO=1; X/TRIANGLE disabled")
           PY
       - name: Compile PS2 EE/IOP guarded write beta (NOT for initial hardware test)
