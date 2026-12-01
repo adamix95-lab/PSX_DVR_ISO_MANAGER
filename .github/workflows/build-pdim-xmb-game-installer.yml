@@ -71,7 +71,9 @@ jobs:
           m=Path("pdim-xmb-game-installer/src/main.c").read_text()
           p=Path("pdim-xmb-game-installer/src/art_png.c").read_text()
           assert 'SG_SOURCE_PART "hdd0:PP.DVRISO"' in Path("pdim-xmb-game-installer/include/sg_installer.h").read_text()
-          assert 'sg_probe(g,NULL,NULL)!=0' in s
+          assert 'sg_legacy_partition_for_id(item.name,g->game_id)' in s
+          assert 'if(legacy)return -2;' in s
+          assert 'int target=sg_probe(g,NULL,NULL);' in s
           assert 'fileXioFormat("pfs:",dev,' in s
           assert 'FIO_MT_RDONLY' in s
           assert 'PDIMXMB1' in s
@@ -166,7 +168,9 @@ jobs:
           assert 'SG_KELF_OFFICIAL_CRC' in payload
           assert 'sg_kelf_check()<0' in src and 'sg_kelf_check()<0' in xmb
           assert 'if(sg_kelf_check()<0)return -69;' in src
-          assert 'if(sg_probe(g,NULL,NULL)!=0){unmount_source();return -50;}' in src
+          assert 'target=sg_probe(g,NULL,NULL);' in src
+          assert 'return target==-2?-68:-50;' in src
+          assert 'case -68:return "OLD-NAME SHORTCUT EXISTS' in src
           assert 'if(sg_kelf_check()<0)return -69;' in xmb
           assert 'if(sg_kelf_check()<0) {pause_result(-69);continue;}' in m
           assert 'return sg_kelf_check()==0;' in m
@@ -187,6 +191,10 @@ jobs:
           print('PASS: SQUARE read-only shortcut diagnostics; selected language never modified')
           assert 'desr_iso_root(' in iso and 'desr_cnf_game_id(' in iso
           assert 'conflict[i]=conflict[j]=1' in src
+          policy=Path('pdim-xmb-game-installer/src/sg_policy.c').read_text()
+          assert 'snprintf(partition,cap,"PP.%s",suffix)' in policy
+          assert 'sg_legacy_partition_for_id(' in policy
+          assert '"PP.%s-%s"' not in policy
           assert 'sg_iso_filename_allowed(g->filename)' in src
           print('PASS: live ISO Game ID recheck before APA writes, duplicate-name protection')
           PY
