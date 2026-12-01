@@ -49,7 +49,7 @@ Zabezpieczenia z wariantu RO: oryginalny podpisany `EXECUTE.ELF` jest odtwarzany
 
 **Uwaga:** istniejący skrót Killzone utworzony za pomocą 0.1 może mieć inny KELF na HDD; nadal może pokazywać `FAIL -61` względem oficjalnego wzorca, choć gra działa. Zmiana ma umożliwić bezpieczne **przyszłe instalacje**. Nie łagodzi blokad cudzych partycji i XMB nagłówków.
 
-**Stan:** 0.4 RO przeszła test na DESR: `KELF ZCHECK: PASS`, `KELF DECODE: INIT=60A08352 NOW=60A08352 PASS`. Niniejsza wersja 0.4 BETA została przygotowana z możliwością zapisu, ale jej **pierwsza instalacja na DESR nie została jeszcze przetestowana**. Zapis APA wymaga wcześniej wykonanej i zweryfikowanej kopii sektorowej całego dysku. Wersja RO jest nadal dostępna na oddzielnej gałęzi.
+**Stan:** 0.4 RO przeszła test na DESR: `KELF ZCHECK: PASS`, `KELF DECODE: INIT=60A08352 NOW=60A08352 PASS`. Działający skrót Killzone zawiera inny, stabilnie odczytywany KELF (CRC `30F7B7EE`, 66 różniących się bajtów); **nie reinstalujemy go**. Wersja 0.4 z zapisem jest przygotowana, ale **pierwsza instalacja nowego skrótu na DESR nie została jeszcze przetestowana**. Zapis APA wymaga wcześniej wykonanej i zweryfikowanej kopii sektorowej całego HDD. Na tej gałęzi workflow publikuje dwa odrębne artefakty: `PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF` i `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF`. Instrukcja: [test nowego skrótu 0.4](docs/TEST_V04_NEW_SHORTCUT_PL.md). Następny etap: [internetowe dane i okładki 0.5](docs/ROADMAP_V05_GAME_METADATA_PL.md).
 
 ## Poprawka 0.3.4 — CRC oficjalnego KELF w porównaniu z pamięcią EE
 
