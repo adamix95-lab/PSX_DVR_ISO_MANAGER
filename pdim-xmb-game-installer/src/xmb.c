@@ -50,6 +50,8 @@ int sg_register_xmb(const sg_game *g,int lang) {
   int rc=sg_validate_payload(g,lang,&start,&sectors);
   if(rc<0)return rc;
   if(start==0||sectors!=SG_SECTORS||start>0x0FFFFFFF-11u)return -72;
+  /* PPAA raw-sector writes must never cross the classic PSX1 PS2 area. */
+  if((uint64_t)start+sectors>SG_DESR_PS2_GAME_AREA_LIMIT)return -73;
   char dev[56];snprintf(dev,sizeof(dev),"hdd0:%s",g->partition);
   iox_stat_t st;
   if(fileXioGetStat(dev,&st)<0 ||
