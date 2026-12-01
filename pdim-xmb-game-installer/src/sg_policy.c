@@ -22,26 +22,51 @@ int sg_iso_filename_allowed(const char *filename) {
     }
     return 1;
 }
+/* A short, stable new APA target: SCUS_974.02 => PP.SCUS97402.
+ * The ISO filename is still checked because FIX95 launches that filename,
+ * but it is NEVER part of a newly allocated partition name. */
+static int sg_serial_suffix(const char *game_id,char suffix[10]) {
+    int k=0;
+    if(!desr_valid_game_id(game_id))return 0;
+    for(const char *p=game_id;*p;p++) {
+        if((*p>='A'&&*p<='Z')||(*p>='0'&&*p<='9')) {
+            if(k>=9)return 0;
+            suffix[k++]=*p;
+        }
+    }
+    suffix[k]=0;
+    return k==9;
+}
 int sg_target_partition(const char *filename,const char *game_id,
                         char *partition,size_t cap) {
-    char stem[11]={0},suffix[10]={0};
-    int j=0,k=0,n;
+    char suffix[10]={0};
+    int n;
     if(!partition || cap==0)return 0;
     partition[0]=0;
-    if(!sg_iso_filename_allowed(filename)||!desr_valid_game_id(game_id))return 0;
-    for(const unsigned char *p=(const unsigned char*)filename;*p && j<10;p++){
-        if(*p=='.' && !strcasecmp((const char*)p,".iso"))break;
-        if(*p>='a' && *p<='z')stem[j++]=(char)(*p-'a'+'A');
-        else if((*p>='A'&&*p<='Z')||(*p>='0'&&*p<='9'))stem[j++]=(char)*p;
-    }
-    for(const char *p=game_id;*p && k<9;p++){
-        if((*p>='A'&&*p<='Z')||(*p>='0'&&*p<='9')) suffix[k++]=*p;
-    }
-    if(j<1 || k!=9)return 0;
-    n=snprintf(partition,cap,"PP.%s-%s",stem,suffix);
+    if(!sg_iso_filename_allowed(filename) ||
+       !sg_serial_suffix(game_id,suffix))return 0;
+    n=snprintf(partition,cap,"PP.%s",suffix);
     if(n<=0 || (size_t)n>=cap || n>=32) {
         partition[0]=0;
         return 0;
     }
+    return 1;
+}
+/* Old v0.1-v0.4 targets used PP.<TITLE-UP-TO-10>-<SERIAL>.
+ * Recognize them read-only by serial to prevent creating a second shortcut
+ * for the same Game ID after switching to PP.<SERIAL>.
+ * No legacy partition is renamed, mounted for writing or deleted. */
+int sg_legacy_partition_for_id(const char *name,const char *game_id) {
+    char suffix[10]={0};
+    if(!name || strncmp(name,"PP.",3) ||
+       !sg_serial_suffix(game_id,suffix))return 0;
+    const char *stem=name+3;
+    const char *dash=strrchr(stem,'-');
+    if(!dash || strcmp(dash+1,suffix))return 0;
+    size_t n=(size_t)(dash-stem);
+    if(n==0||n>10)return 0;
+    for(size_t i=0;i<n;i++)
+        if(!((stem[i]>='A'&&stem[i]<='Z')||
+             (stem[i]>='0'&&stem[i]<='9')))return 0;
     return 1;
 }
