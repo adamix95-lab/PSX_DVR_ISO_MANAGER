@@ -1,4 +1,6 @@
-# PDIM XMB GAME INSTALLER 0.4 — zabezpieczony skompresowany KELF
+# PDIM XMB GAME INSTALLER 0.4 BETA — instalowanie nowych skrótów XMB
+
+**Gałąź eksperymentalna:** `feature/xmb-v04-installer-beta`. W odróżnieniu od osobnej, przetestowanej na konsoli wersji **0.4 RO**, ten wariant ma `SAFE_RO=0` i pozwala utworzyć nową partycję APA/PFS oraz zarejestrować jej skrót w XMB. **Nie jest wydaniem oficjalnym ani w pełni zweryfikowaną wersją sprzętową.**
 
 **Punkt odniesienia: v0.1 HARDWARE PASS.** Na Sony PSX DESR-7000 użytkownik utworzył skrót Killzone, a gra uruchomiła się z XMB. Wcześniej ręczny skrót ICO też działał.
 
@@ -21,6 +23,20 @@ Po wybraniu gry przygotowuje nową partycję APA/PFS `PP.<TYTUŁ>-<GAMEID>` (128
 
 X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymania L1+R1 i naciśnięcia X**.
 
+## 0.4 BETA — kolejność testowania instalatora
+
+1. **SQUARE dla nowej gry** z `COVERS.IDX` i poprawną okładką w `PP.DVRISO/ART`. Oczekujemy `KELF DECODE: ... PASS` oraz `PASS (3)` / `PASS (5)` / `PASS (0)` zależnie od Live ISO ID. Żaden zapis nie występuje.
+2. **X → podwójne potwierdzenie → L1+R1+X** tworzy wyłącznie NOWĄ `PP.<TITLE>-<GAMEID>`. Wcześniejsza partycja blokuje instalację; nie ma automatycznego formatowania nadpisanej partycji.
+3. **SQUARE ponownie**: kontrola plików `EXECUTE.ELF`, `BOOT.ELF`, `CNF`, `SHORTCUT.ID`, `info.sys`, dwóch jacketów. Tylko gdy kontrola jest poprawna, kontynuujemy.
+4. **TRIANGLE → podwójne potwierdzenie → L1+R1+X** rejestruje nagłówek XMB dopiero po ścisłej weryfikacji KELF, partycji APA, tożsamości Game ID i plików PFS.
+5. Uruchomienie gry z XMB i powtórzenie testu po wyłączeniu konsoli. Stary Killzone pozostaje nienaruszony.
+
+Zabezpieczenia z wariantu RO: oryginalny podpisany `EXECUTE.ELF` jest odtwarzany ze skompresowanego źródła, zawsze sprawdzany względem CRC `60A08352`. Dodatkowo sprawdzana jest integralność KELF i nieobecność partycji **tuż przed jej utworzeniem**, a CRC ponownie tuż przed zapisaniem sektorów XMB. Każdy niespełniony warunek kończy operację bez przechodzenia dalej.
+
+**Uwaga dotycząca kopii:** jeżeli nie ma kompletnej, sprawdzonej kopii sektorowej HDD, nie wykonuj kroków X/TRIANGLE. Pierwsze testy na fizycznym DESR powinny ograniczyć się do SQUARE i powrotu O.
+
+**Kolejny etap: 0.5 ONLINE METADATA & COVERS.** Szczegółowy zakres: [ROADMAP_ONLINE_PL.md](ROADMAP_ONLINE_PL.md).
+
 ## Wersja 0.4 — naprawa osadzonego KELF (test)
 
 **Potwierdzone na DESR-7000:** instalator 0.3.4 miał wzorzec KELF zmieniony w pamięci **już na początku main()** (CRC EE `85E7163A`), mimo że plik ELF zawierał wzorcowe `EXECUTE.ELF` z wydania 1.2 (CRC `60A08352`). Działający skrót Killzone pozostał sprawny.
@@ -33,7 +49,7 @@ X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymani
 
 **Uwaga:** istniejący skrót Killzone utworzony za pomocą 0.1 może mieć inny KELF na HDD; nadal może pokazywać `FAIL -61` względem oficjalnego wzorca, choć gra działa. Zmiana ma umożliwić bezpieczne **przyszłe instalacje**. Nie łagodzi blokad cudzych partycji i XMB nagłówków.
 
-**Stan:** 0.4 jest nieprzetestowaną wersją eksperymentalną. W dostarczonym buildzie domyślnie ustawiono `SAFE_RO=1` — przyciski **X i TRIANGLE są programowo wyłączone**, więc wykonujemy wyłącznie odczyt. Wersję instalującą (`SAFE_RO=0`) rozważymy dopiero po potwierdzeniu na DESR, że `KELF DECODE PASS`; i po wykonaniu sprawdzonej kopii sektorowej całego HDD.
+**Stan:** 0.4 RO przeszła test na DESR: `KELF ZCHECK: PASS`, `KELF DECODE: INIT=60A08352 NOW=60A08352 PASS`. Niniejsza wersja 0.4 BETA została przygotowana z możliwością zapisu, ale jej **pierwsza instalacja na DESR nie została jeszcze przetestowana**. Zapis APA wymaga wcześniej wykonanej i zweryfikowanej kopii sektorowej całego dysku. Wersja RO jest nadal dostępna na oddzielnej gałęzi.
 
 ## Poprawka 0.3.4 — CRC oficjalnego KELF w porównaniu z pamięcią EE
 

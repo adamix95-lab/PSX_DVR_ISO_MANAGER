@@ -1,4 +1,6 @@
-# PDIM XMB GAME INSTALLER 0.4 — protected compressed KELF
+# PDIM XMB GAME INSTALLER 0.4 BETA — guarded per-game XMB shortcut installer
+
+**Experimental branch:** `feature/xmb-v04-installer-beta`. Unlike the separately preserved `0.4 RO` test build, this branch builds with `SAFE_RO=0`, enabling carefully confirmed writes to create new shortcut partitions and register them in Sony PSX XMB. This WRITE BETA is **not yet hardware-tested**.
 
 **Hardware baseline:** installer **0.1 HARDWARE PASS** on Sony PSX DESR-7000. The user successfully installed and launched **Killzone** from XMB. The earlier manual ICO XMB shortcut also worked.
 
@@ -15,6 +17,12 @@ Builds a **separate PlayStation 2 ELF**. It scans `dvr_pfs0:/ISO/` with the alre
 - Shared `PP.DVRISO` Neutrino FIX95 and `config/modules` **read-only**.
 - `PSXCOV1` cover index and PNG images already downloaded by PDIM 1.2 HTTPS, converted on-console to PNG8 XMB jackets in 140x200 and 74x108 sizes.
 - `pdim12_ppaa_plan` for the three 512-byte PPAA attribute sectors. Each selected game's partition must be new and matched by immutable identity before PPAA writes.
+
+### Stage 0.4 BETA: write-enabled only after verified 0.4 RO KELF test
+
+Sony PSX DESR hardware confirmed `KELF ZCHECK: PASS` and `KELF DECODE INIT=60A08352 NOW=60A08352 PASS` on 0.4 RO. The new WRITE BETA is a separate build, allowing X (create a new partition) and TRIANGLE (register XMB) after independent two-stage L1+R1+X confirmations. The KELF source must pass pinned CRC `60A08352` before SQUARE preflight, before APA creation, before writing `EXECUTE.ELF`, and immediately before XMB header writes. The target must still be absent at the moment of APA creation.
+
+**Only perform destructive hardware testing after a verified sector-by-sector backup of the Sony PSX HDD**. The existing Killzone shortcut remains unchanged and is not a suitable target for reinstalling. The next development milestone is 0.5 metadata and cover retrieval, after one new shortcut is successfully tested end-to-end from XMB.
 
 ### Stage 0.4: protected KELF loading and fail-closed checks
 
