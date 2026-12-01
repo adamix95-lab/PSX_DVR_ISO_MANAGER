@@ -359,6 +359,21 @@ int main(void) {
     if(keys&PAD_SQUARE){
       scr_clear();
       scr_printf("READ-ONLY PREFLIGHT: %s\n",g->partition);
+      /* Show RAM-reference CRC even on PASS. A prior PASS (2) may have
+       * compared two buffers mutated in the same way. All operations are
+       * read-only; the constant below is pinned to official release 1.2. */
+      unsigned int length=size_execute_kelf;
+      uint32_t current=length==SG_KELF_PINNED_SIZE?
+          sg_crc_bytes(execute_kelf,(int)length):0;
+      scr_printf("KELF PINNED: CRC=%08lX SIZE=%lu\n",
+          (unsigned long)SG_KELF_PINNED_CRC,
+          (unsigned long)SG_KELF_PINNED_SIZE);
+      scr_printf("KELF EE ENTRY=%08lX INIT=%08lX NOW=%08lX\n",
+          (unsigned long)sg_kelf_crc_entry,
+          (unsigned long)sg_kelf_crc_postinit,
+          (unsigned long)current);
+      if(current!=SG_KELF_PINNED_CRC)
+        scr_printf("WARN: EE RAM REFERENCE CRC NOT PINNED SOURCE\n");
       int id_rc=sg_resolve_selected((sg_game *)g);
       int check=id_rc<0?id_rc:sg_preflight(g,lang_en);
       if(check==-61)sg_diagnose_shortcut(g,lang_en);
