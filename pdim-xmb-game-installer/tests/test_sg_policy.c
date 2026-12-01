@@ -24,6 +24,14 @@ int main(void){
   assert(sg_target_partition("KILLZONE.iso","SCUS_974.02",p,sizeof(p)));
   assert(sg_target_partition("different title.iso","SCUS_974.02",q,sizeof(q)));
   assert(!strcmp(p,q));
+  /* 0x10000000 sectors == 137,438,953,472 bytes. The entire
+   * 128 MiB partition must fit; equality with the limit is valid. */
+  assert(sg_lba28_target_ok(0x0FFC0000u,0x00040000u));
+  assert(!sg_lba28_target_ok(0x0FFC0001u,0x00040000u));
+  assert(!sg_lba28_target_ok(0x10000000u,0x00040000u));
+  assert(!sg_lba28_target_ok(0,0x00040000u));
+  assert(!sg_lba28_target_ok(0x00100000u,0));
+  assert(!sg_lba28_target_ok(0x00100000u,0x00020000u));
   assert(sg_legacy_partition_for_id("PP.KILLZONE-SCUS97402","SCUS_974.02"));
   assert(sg_legacy_partition_for_id("PP.ICO-SCES50760","SCES_507.60"));
   assert(!sg_legacy_partition_for_id("PP.KILLZONE-SCUS97402","SLUS_201.44"));
