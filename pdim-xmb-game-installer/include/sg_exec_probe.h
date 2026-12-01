@@ -1,6 +1,13 @@
 #ifndef SG_EXEC_PROBE_H
 #define SG_EXEC_PROBE_H
 #include <stdint.h>
+/* Verified against official PDIM 1.2 HDD AUTO and MANUAL packages.
+ * SHA256 b335a5010adc94635caf735b33229ce377f146f9c256974cc7fd2ebf38684b49
+ * The embedded byte stream in ELF 0.1..0.3.3 matches it EXACTLY.
+ * This pinned CRC is a diagnostic anchor independent of mutable EE RAM.
+ */
+#define SG_KELF_PINNED_SIZE 2026464u
+#define SG_KELF_PINNED_CRC  0x60A08352u
 /* Strict exact-byte comparison used only for reporting. Do NOT use this
  * structure to bypass the existing XMB/APA write preflight. */
 enum sg_exec_status {

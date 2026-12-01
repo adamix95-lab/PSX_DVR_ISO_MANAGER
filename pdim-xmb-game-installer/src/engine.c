@@ -25,6 +25,10 @@ extern unsigned char execute_kelf[];
 extern unsigned int size_execute_kelf;
 extern unsigned char osd_launcher[];
 extern unsigned int size_osd_launcher;
+extern uint32_t sg_kelf_crc_entry;
+extern uint32_t sg_kelf_crc_postinit;
+extern unsigned int sg_kelf_len_entry;
+extern unsigned int sg_kelf_len_postinit;
 
 sg_game sg_games[SG_COUNT];
 int sg_count;
@@ -534,10 +538,15 @@ void sg_diagnose_shortcut(const sg_game *g,int lang) {
   if(sg_probe_execute(execute_kelf,size_execute_kelf,&kelf)<0){
     scr_printf("DIAG: EXECUTE.ELF PROBE INTERNAL ERROR\n");errors++;
   } else if(kelf.status!=SG_EXEC_IDENTICAL || kelf.repeat_error ||
-             (kelf.repeat_complete && !kelf.repeat_stable)) {
+             (kelf.repeat_complete && !kelf.repeat_stable) ||
+             kelf.expected_crc!=SG_KELF_PINNED_CRC ||
+             kelf.expected_size!=SG_KELF_PINNED_SIZE) {
     errors++;
-    if(kelf.status==SG_EXEC_IDENTICAL)
+    if(kelf.status==SG_EXEC_IDENTICAL && kelf.repeat_complete && !kelf.repeat_stable)
       scr_printf("DIAG: KELF FIRST READ OK, REPEAT UNSTABLE\n");
+    if(kelf.expected_size!=SG_KELF_PINNED_SIZE ||
+       kelf.expected_crc!=SG_KELF_PINNED_CRC)
+      scr_printf("DIAG: IN-MEMORY KELF REFERENCE DIFFERS FROM OFFICIAL\n");
     if(kelf.status==SG_EXEC_MISSING)
       scr_printf("DIAG: EXECUTE.ELF MISSING (DIR VERIFIED)\n");
     else if(kelf.status==SG_EXEC_DIR_ERROR)
@@ -550,7 +559,13 @@ void sg_diagnose_shortcut(const sg_game *g,int lang) {
       scr_printf("DIAG: EXECUTE.ELF SIZE MISMATCH\n");
     else if(kelf.status==SG_EXEC_CRC_DIFF)
       scr_printf("DIAG: EXECUTE.ELF CRC MISMATCH\n");
-    scr_printf("KELF EXPECT: SIZE=%lu CRC=%08lX\n",
+    scr_printf("KELF OFFICIAL: SIZE=%lu CRC=%08lX\n",
+       (unsigned long)SG_KELF_PINNED_SIZE,(unsigned long)SG_KELF_PINNED_CRC);
+    scr_printf("KELF EE ENTRY: SIZE=%lu CRC=%08lX\n",
+       (unsigned long)sg_kelf_len_entry,(unsigned long)sg_kelf_crc_entry);
+    scr_printf("KELF EE INIT: SIZE=%lu CRC=%08lX\n",
+       (unsigned long)sg_kelf_len_postinit,(unsigned long)sg_kelf_crc_postinit);
+    scr_printf("KELF EE CURRENT: SIZE=%lu CRC=%08lX\n",
        (unsigned long)kelf.expected_size,(unsigned long)kelf.expected_crc);
     if(kelf.actual_complete)
       scr_printf("KELF ACTUAL: SIZE=%lu CRC=%08lX\n",

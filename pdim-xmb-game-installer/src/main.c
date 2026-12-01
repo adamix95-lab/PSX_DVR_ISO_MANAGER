@@ -3,6 +3,7 @@
  * Do not format or delete an existing partition; preserve ART and CNF.
  */
 #include "sg_installer.h"
+#include "sg_exec_probe.h"
 #include <libcdvd.h>
 #include <debug.h>
 #include <libpad.h>
@@ -38,6 +39,13 @@ MODULE(sio2man);
 MODULE(padman);
 MODULE(dvrdrv);
 MODULE(dvrfile);
+extern unsigned char execute_kelf[];
+extern unsigned int size_execute_kelf;
+/* Global read-only timing diagnostics: CRC of embedded KELF at two stages. */
+uint32_t sg_kelf_crc_entry;
+uint32_t sg_kelf_crc_postinit;
+unsigned int sg_kelf_len_entry;
+unsigned int sg_kelf_len_postinit;
 
 static unsigned char pad_buffer[256] __attribute__((aligned(64)));
 static unsigned char pad_init_stack[16384] __attribute__((aligned(64)));
@@ -174,7 +182,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.3.3 - HDD DVR\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.3.4 - HDD DVR\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -301,9 +309,15 @@ static int confirm_apa(const sg_game *g,int is_xmb) {
   }
 }
 int main(void) {
+  /* FIRST application operation: before scr_init, IOP reset, and modules.
+   * Snapshot the pinned blob while it is still the freshly loaded ELF.
+   * No PFS/APA reads or writes are involved here. */
+  sg_kelf_len_entry=size_execute_kelf;
+  sg_kelf_crc_entry=sg_kelf_len_entry==SG_KELF_PINNED_SIZE?
+        sg_crc_bytes(execute_kelf,(int)sg_kelf_len_entry):0;
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.3.3\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.3.4\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
@@ -315,6 +329,9 @@ int main(void) {
     scr_printf("PAD ERROR %d. NO DISK WRITE. REBOOT.\n",rc);
     for(;;) DelayThread(1000000);
   }
+  sg_kelf_len_postinit=size_execute_kelf;
+  sg_kelf_crc_postinit=sg_kelf_len_postinit==SG_KELF_PINNED_SIZE?
+        sg_crc_bytes(execute_kelf,(int)sg_kelf_len_postinit):0;
   buttons_prev=0xffff;
   rc=sg_scan();
   if(rc<0) {
