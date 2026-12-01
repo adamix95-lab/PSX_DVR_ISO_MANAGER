@@ -1,4 +1,5 @@
 #include "sg_policy.h"
+#include "sg_installer.h"
 #include "cover_index.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -51,6 +52,13 @@ int sg_target_partition(const char *filename,const char *game_id,
         return 0;
     }
     return 1;
+}
+/* Only a complete 128 MiB PFS target fully inside LBA28 can be used.
+ * This is the boundary hardware-tested on the user's DESR-7000. */
+int sg_lba28_target_ok(uint32_t start,uint32_t sectors) {
+    return start!=0 && sectors==SG_SECTORS &&
+           (uint64_t)start+sectors<=SG_LBA28_LIMIT &&
+           start<=0x0FFFFFFFu-11u;
 }
 /* Fail-closed: a generated target must match the selected ISO and serial.
  * Use before probing an APA target and before any PFS/PPAA write. */
