@@ -457,11 +457,6 @@ int sg_install_core(const sg_game *g,int lang) {
   if(n<0||close<0||!max_end||max_end+SG_SECTORS>SG_LBA28_LIMIT) {
     unmount_source();return -50;
   }
-  /* Sony PSX1's classic PS2/game APA region tops out at 40 GB.
-   * Do not assume the DVR secondary index is writable APA free space. */
-  if(max_end+SG_SECTORS>SG_DESR_PS2_GAME_AREA_LIMIT) {
-    unmount_source();return -73;
-  }
   /* Repeat integrity AND name uniqueness immediately before the first
    * irreversible APA allocation. Legacy PP.* partitions stay untouched. */
   if(sg_kelf_check()<0){unmount_source();return -69;}
@@ -474,11 +469,6 @@ int sg_install_core(const sg_game *g,int lang) {
   uint32_t start=0,sectors=0;
   if(sg_probe(g,&start,&sectors)!=1||!start||sectors!=SG_SECTORS||start>0x0FFFFFFF-11u){
     unmount_source();return -50;
-  }
-  /* May already be an incomplete new partition: stop without touching
-   * the PFS or XMB header if the allocator exceeded the 40 GB ceiling. */
-  if((uint64_t)start+sectors>SG_DESR_PS2_GAME_AREA_LIMIT) {
-    unmount_source();return -73;
   }
   int zone=8192;
   if(fileXioFormat("pfs:",dev,(const char*)&zone,sizeof(zone))<0){unmount_source();return -54;}
@@ -533,7 +523,6 @@ const char *sg_error(int rc) {
     case -70:return "XMB HEADER IS FOREIGN / INVALID";
     case -71:return "XMB RAW SECTOR WRITE/VERIFY ERROR";
     case -72:return "XMB TARGET IDENTITY CHANGED";
-    case -73:return "SONY 40GB PS2 AREA BOUNDARY - STOP / INSPECT APA";
     default:return "UNKNOWN ERROR; NEVER FORMAT SONY SYSTEM HDD";
   }
 }
