@@ -4,6 +4,8 @@
 
 ## Cel użytkowy
 
+Docelowo **całość działa z poziomu XMB GAME INSTALLER 0.5 bez konieczności wcześniejszego uruchamiania PDIM 1.2**: dla wybranej gry można wywołać `DOWNLOAD GAME INFO + MISSING ART` (proponowany nowy przycisk R1), a przed instalacją skrótu wyświetlany jest podgląd danych. Pobieranie i zapisy PFS są osobnym, bezpiecznym etapem; nie wywołują automatycznie nowego zapisu APA ani rejestracji XMB. Wewnętrznie należy użyć przetestowanego stosu HTTPS PDIM 1.2, nie powielać implementacji TLS. Wersja początkowa może oferować ręczne żądanie pobrania; później opcjonalnie pobieranie braków na żądanie instalacji po potwierdzeniu.
+
 Po wskazaniu gry ISO instalator rozpoznaje jej rzeczywisty Game ID, np. `SCUS_974.02`, i zamiast wyświetlać wyłącznie nazwę ISO może pokazać:
 - oficjalny tytuł, Game ID, region;
 - wydawcę, producenta, gatunek, datę wydania;
@@ -29,7 +31,7 @@ Przykład: `SCUS_974.02` -> `SCUS-97402` -> wpis Killzone w PSXDatacenter. Nie n
 
 ## Odporność
 
-- Przy braku internetu, błędzie TLS, braku rekordu, niezgodnym ID albo uszkodzonej okładce **fallback na lokalne dane z 0.4**. Istniejące skróty oraz działanie gry nie zależą od serwera.
+- Przy braku internetu, błędzie TLS, braku rekordu, niezgodnym ID albo uszkodzonej okładce **fallback na lokalne dane z 0.4** (o ile poprawna okładka jest już w ART). Jeśli brak jakiejkolwiek poprawnej okładki, instalacja nowej partycji pozostaje zablokowana do czasu pozyskania i walidacji grafiki. Istniejące skróty oraz działanie gry nie zależą od serwera.
 - Ograniczyć łączną wielkość manifestu, rozmiary pól, liczbę rekordów, redirecty, czas pobierania i ilość danych PNG. Każdy pobrany format i ID muszą przejść walidację, a dane nie mogą ingerować w ścieżki dyskowe, CNF ani sektory APA.
 - Zatwierdzanie instalacji nowej partycji pozostaje oddzielne od pobierania danych.
 - Nie obiecywać funkcjonalności serwisu PSXDatacenter, dla której nie potwierdzono stabilnego interfejsu lub warunków użycia; zachować link źródłowy i atrybucję.
