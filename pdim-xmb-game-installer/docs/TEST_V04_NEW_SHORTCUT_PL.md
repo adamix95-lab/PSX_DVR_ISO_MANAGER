@@ -34,12 +34,12 @@ Artefakt testowy ze starego workflow nie może być pomylony z instalacyjnym: os
 1. Pozostaw działające `PP.DVRISO`, ISO z `dvr_pfs0:/ISO/`, stare skróty ICO/Killzone oraz PDIM HDD 1.2 bez zmian.
 2. Uruchom wyłącznie `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF` z wLE-R3Z 4.80. Wybierz **inną, jeszcze nie instalowaną** grę, z poprawnym Game ID i okładką w `PP.DVRISO/ART`.
 3. SQUARE: zapisz ISO, GAME ID, ID SOURCE, TARGET, wynik PASS/FAIL. Oczekiwane dla wolnej partycji i poprawnej grafiki: `PASS (3)`, `PASS (5)` lub `PASS (0)` (ID zgodne z ISO); KELF DECODE musi pokazywać `PASS` oraz `60A08352`. W przypadku `FAIL` wstrzymaj zapisy.
-4. X: dwustopniowe potwierdzenie (ostatni ekran: przytrzymanie L1+R1 oraz X). Instalator tworzy **wyłącznie nową** 128 MiB partycję `PP.<TYTUŁ>-<GAMEID>`, formatuje PFS, kopiuje podpisany `EXECUTE.ELF`, `BOOT.ELF`, CNF, metadane, dwie grafiki PNG8 i `SHORTCUT.ID`; kończy kontrolą plików. Zanotuj wynik.
+4. X: dwustopniowe potwierdzenie (ostatni ekran: przytrzymanie L1+R1 oraz X). Instalator tworzy **wyłącznie nową** 128 MiB partycję `PP.<GAMEID>` (np. `PP.SCUS97402`), formatuje PFS, kopiuje podpisany `EXECUTE.ELF`, `BOOT.ELF`, CNF, metadane, dwie grafiki PNG8 i `SHORTCUT.ID`; kończy kontrolą plików. Zanotuj wynik.
 5. Po PASS instalacji wykonaj ponownie SQUARE i sprawdź, czy istniejąca partycja jest rozpoznana poprawnie. Nie próbuj X na już istniejącym celu.
 6. TRIANGLE: dwustopniowe potwierdzenie i rejestracja wyłącznie trzech sektorów PPAA wybranej nowej partycji; zapisz wynik.
 7. Uruchom ponownie XMB, sprawdź nowy skrót, uruchom grę i wyjdź. Zweryfikuj, że niezależne ICO/Killzone i PDIM 1.2 nadal działają.
 
-**STOP/FAIL:** Nie wykonuj automatycznego kasowania, formatowania, ponownych zapisów lub naprawy po błędzie. Nie modyfikuj już istniejących partycji. Jeśli X przerwie się po utworzeniu partycji, pozostaw ją do diagnostyki.
+**STOP/FAIL:** `FAIL -68` oznacza wykrytą istniejącą partycję starszego formatu z tym Game ID. Nie próbuj instalować kolejnego skrótu do tego serialu; stary Killzone pozostaje nienaruszony. Ręczna partycja `PP.ICO` nie zawiera identyfikatora w nazwie i nie może być pewnie wykryta wyłącznie po numerze Game ID; nie testuj na ICO. Nie wykonuj automatycznego kasowania, formatowania, ponownych zapisów lub naprawy po błędzie. Nie modyfikuj już istniejących partycji. Jeśli X przerwie się po utworzeniu partycji, pozostaw ją do diagnostyki.
 
 ## Granice wersji 0.4
 
