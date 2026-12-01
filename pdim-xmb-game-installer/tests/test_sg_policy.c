@@ -10,6 +10,11 @@ int main(void){
   assert(!strcmp(p,"PP.SCES50760"));
   assert(sg_target_partition("Killzone.ISO","SCUS_974.02",p,sizeof(p)));
   assert(!strcmp(p,"PP.SCUS97402"));
+  assert(sg_target_matches_identity("Killzone.ISO","SCUS_974.02","PP.SCUS97402"));
+  assert(!sg_target_matches_identity("Killzone.ISO","SCUS_974.02","PP.KILLZONE-SCUS97402"));
+  assert(!sg_target_matches_identity("Killzone.ISO","SCUS_974.02","PP.DVRISO"));
+  assert(!sg_target_matches_identity("Killzone.ISO","SCUS_974.02","PP.SLUS20144"));
+  assert(!sg_target_matches_identity("Killzone.ISO","SCUS_974.02",NULL));
   assert(sg_target_partition("MGS2.iso","SLUS_201.44",p,sizeof(p)));
   assert(!strcmp(p,"PP.SLUS20144"));
   assert(sg_target_partition("Metal Slug Anthology.iso","SLUS_214.50",p,sizeof(p)));
