@@ -52,6 +52,15 @@ int sg_target_partition(const char *filename,const char *game_id,
     }
     return 1;
 }
+/* Fail-closed: a generated target must match the selected ISO and serial.
+ * Use before probing an APA target and before any PFS/PPAA write. */
+int sg_target_matches_identity(const char *filename,const char *game_id,
+                               const char *partition) {
+    char expected[32];
+    return partition &&
+           sg_target_partition(filename,game_id,expected,sizeof(expected)) &&
+           !strcmp(expected,partition);
+}
 /* Old v0.1-v0.4 targets used PP.<TITLE-UP-TO-10>-<SERIAL>.
  * Recognize them read-only by serial to prevent creating a second shortcut
  * for the same Game ID after switching to PP.<SERIAL>.
