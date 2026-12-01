@@ -25,11 +25,11 @@ Workflow `.github/workflows/build-pdim-xmb-game-installer.yml` generuje dwa nazw
 - `PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF`: `SAFE_RO=1`; X i TRIANGLE wyłączone w kodzie; diagnostyka SQUARE.
 - `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF`: `SAFE_RO=0`; X i TRIANGLE dostępne tylko po preflight, weryfikacji KELF i dwustopniowym potwierdzeniu.
 
-Artefakt testowy ze starego workflow nie może być pomylony z instalacyjnym: osobne katalogi, osobne nazwy, `make clean` pomiędzy kompilacjami.
+Artefakt testowy ze starego workflow nie może być pomylony z instalacyjnym: osobne katalogi, osobne nazwy, `make clean` pomiędzy kompilacjami. Pliki pobiera się z artefaktów udanego przebiegu [GitHub Actions — PDIM Standalone XMB Game Installer](https://github.com/adamix95-lab/PSX_DVR_ISO_MANAGER/actions/workflows/build-pdim-xmb-game-installer.yml) dla gałęzi `feature/xmb-v04-safe-test-v05-metadata-plan`. Jeśli nie ma zielonego przebiegu, nie traktuj pliku jako gotowego wydania.
 
 ## Test pojedynczego NOWEGO skrótu
 
-**Warunek wejścia:** pełna kopia sektorowa całego HDD, sprawdzona możliwość odtworzenia, stabilne zasilanie; tester wyraża zgodę na ryzyko zapisu APA. Bez kopii test zatrzymać na SQUARE.
+**Warunek wejścia:** pełna kopia sektorowa całego HDD, sprawdzona możliwość odtworzenia, stabilne zasilanie; tester wyraża zgodę na ryzyko zapisu APA. Bez kopii test zatrzymać na SQUARE. Zapis jest ograniczony do potwierdzonego limitu LBA28: 268435456 sektorów po 512 B = 137,44 GB (128 GiB). Kontrola wymaga, aby **cała** nowa partycja 128 MiB mieściła się poniżej tej granicy. Nie dodajemy ograniczenia do 40 GB.
 
 1. Pozostaw działające `PP.DVRISO`, ISO z `dvr_pfs0:/ISO/`, stare skróty ICO/Killzone oraz PDIM HDD 1.2 bez zmian.
 2. Uruchom wyłącznie `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF` z wLE-R3Z 4.80. Wybierz **inną, jeszcze nie instalowaną** grę, z poprawnym Game ID i okładką w `PP.DVRISO/ART`.
