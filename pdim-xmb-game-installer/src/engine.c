@@ -117,7 +117,7 @@ static void unmount_target(void) {
   }
 }
 int sg_probe(const sg_game *g,uint32_t *start,uint32_t *sectors) {
-  if(!g||!g->partition[0]||!strcmp(g->partition,"PP.DVRISO"))return -1;
+  if(!g || !sg_target_matches_identity(g->filename,g->game_id,g->partition))return -1;
   iox_dirent_t item __attribute__((aligned(64)));
   int dd=fileXioDopen("hdd0:");
   if(dd<0)return -1;
@@ -373,8 +373,8 @@ int sg_preflight(const sg_game *g,int lang) {
   /* A SQUARE PASS for a new target is safe to trust only if the
    * reconstructed signed KELF is exactly the official pinned original. */
   if(sg_kelf_check()<0)return -69;
-  if(!g||!g->partition[0]||!g->cover_available||!g->game_id[0] ||
-     !sg_iso_filename_allowed(g->filename))return -30;
+  if(!g || !g->cover_available ||
+     !sg_target_matches_identity(g->filename,g->game_id,g->partition))return -30;
   /* COVERS.IDX may be stale after someone replaces an ISO with a file
    * of the same name. Compare the LIVE ISO boot ID read-only. */
   int iso=sg_check_iso_id(g);
@@ -416,8 +416,8 @@ int sg_png_make_pair(const char *src,uint32_t *crc1,uint32_t *len1,uint32_t *crc
 int sg_install_core(const sg_game *g,int lang) {
   /* Verify official compressed source and decoded RAM BEFORE APA creation. */
   if(sg_kelf_check()<0)return -69;
-  if(!g||!g->cover_available||!desr_valid_game_id(g->game_id)||!g->partition[0] ||
-     !sg_iso_filename_allowed(g->filename))return -30;
+  if(!g || !g->cover_available ||
+     !sg_target_matches_identity(g->filename,g->game_id,g->partition))return -30;
   /* Both checks happen before the first APA write. */
   int iso=sg_check_iso_id(g);
   if(iso<0)return iso==SG_ISO_ID_MISMATCH?-63:-62;
