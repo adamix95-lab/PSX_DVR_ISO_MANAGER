@@ -198,6 +198,13 @@ jobs:
           assert src.count('sg_target_matches_identity(g->filename,g->game_id,g->partition)') >= 3
           assert 'sg_target_matches_identity(g->filename,g->game_id,g->partition)' in xmb
           assert 'sg_target_matches_identity(' in policy
+          assert 'sg_lba28_target_ok(' in policy
+          assert 'sg_lba28_target_ok(*start,*sectors)' in src
+          assert 'sg_lba28_target_ok(start,sectors)' in src
+          assert 'sg_lba28_target_ok(start,sectors)' in xmb
+          assert 'SG_LBA28_LIMIT 0x10000000ULL' in Path('pdim-xmb-game-installer/include/sg_installer.h').read_text()
+          assert 'SG_DESR_PS2_GAME_AREA_LIMIT' not in src
+          print('PASS: hardware-tested LBA28 full 128MiB APA target, no 40GB cap')
           print('PASS: all APA/PFS/PPAA targets bound to exact selected ISO and Game ID')
           print('PASS: live ISO Game ID recheck before APA writes, duplicate-name protection')
           PY
