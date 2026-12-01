@@ -10,7 +10,7 @@
 
 Skanuje ISO z `dvr_pfs0:/ISO/`, odczytuje nazwy i Game ID z zapisanych przez PDIM 1.2 indeksów, a okładki pobiera **lokalnie** z `PP.DVRISO/ART`. **Nie łączy się sam z Internetem**: brakujące okładki pobieramy wcześniej funkcją HTTPS w działającym PDIM 1.2.
 
-Po wybraniu gry przygotowuje nową partycję APA/PFS `PP.<TYTUŁ>-<GAMEID>` (128 MiB), lokalne `BOOT.ELF` i `BOOT.CNF`, XMB `EXECUTE.ELF` i `EXECUTE.CNF`, metadane oraz dwie grafiki PNG8. Neutrino, moduły DVR i konfiguracja pozostają **wyłącznie na PP.DVRISO**; właściwe ISO pozostaje w oryginalnym obszarze DVR Sony. Uruchamianie gry nie otwiera PDIM.
+Po wybraniu gry przygotowuje nową partycję APA/PFS `PP.<GAMEID>` (np. `PP.SCUS97402`, 128 MiB), lokalne `BOOT.ELF` i `BOOT.CNF`, XMB `EXECUTE.ELF` i `EXECUTE.CNF`, metadane oraz dwie grafiki PNG8. Neutrino, moduły DVR i konfiguracja pozostają **wyłącznie na PP.DVRISO**; właściwe ISO pozostaje w oryginalnym obszarze DVR Sony. Uruchamianie gry nie otwiera PDIM.
 
 ## Sterowanie
 
@@ -48,6 +48,8 @@ Zabezpieczenia z wariantu RO: oryginalny podpisany `EXECUTE.ELF` jest odtwarzany
 4. SQUARE pokazuje `KELF ZSOURCE`, `KELF ZCHECK`, `KELF DECODE`, a także porównanie starego skrótu z oficjalnym KELF. Działających skrótów ICO/Killzone instalator **nie nadpisuje**.
 
 **Uwaga:** istniejący skrót Killzone utworzony za pomocą 0.1 może mieć inny KELF na HDD; nadal może pokazywać `FAIL -61` względem oficjalnego wzorca, choć gra działa. Zmiana ma umożliwić bezpieczne **przyszłe instalacje**. Nie łagodzi blokad cudzych partycji i XMB nagłówków.
+
+**Nazwy partycji od 0.4:** `SCUS_974.02` → `PP.SCUS97402`; skrót jest niezależny od nazwy ISO. Starsze `PP.KILLZONE-SCUS97402` nie są przemianowywane ani modyfikowane. Instalator rozpoznaje stare nazwy zakończone tym samym Game ID i blokuje utworzenie duplikatu (`FAIL -68`). Jeśli dwie różne gry/obrazy mają ten sam Game ID, nie zgadujemy, którą instalować: obydwie pozycje zostają zablokowane do wyjaśnienia. Ręczne skróty z nazwą bez Game ID, np. `PP.ICO`, nadal sprawdzamy osobno i pozostawiamy bez zmian.
 
 **Stan:** 0.4 RO przeszła test na DESR: `KELF ZCHECK: PASS`, `KELF DECODE: INIT=60A08352 NOW=60A08352 PASS`. Działający skrót Killzone zawiera inny, stabilnie odczytywany KELF (CRC `30F7B7EE`, 66 różniących się bajtów); **nie reinstalujemy go**. Wersja 0.4 z zapisem jest przygotowana, ale **pierwsza instalacja nowego skrótu na DESR nie została jeszcze przetestowana**. Zapis APA wymaga wcześniej wykonanej i zweryfikowanej kopii sektorowej całego HDD. Na tej gałęzi workflow publikuje dwa odrębne artefakty: `PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF` i `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF`. Instrukcja: [test nowego skrótu 0.4](docs/TEST_V04_NEW_SHORTCUT_PL.md). Następny etap: [internetowe dane i okładki 0.5](docs/ROADMAP_V05_GAME_METADATA_PL.md).
 
