@@ -2,7 +2,7 @@ name: PDIM Standalone XMB Game Installer (development)
 on:
   workflow_dispatch:
   push:
-    branches: [fix/xmb-v04-compressed-kelf]
+    branches: [feature/xmb-v04-installer-beta]
     paths:
       - 'pdim-xmb-game-installer/**'
       - '.github/workflows/build-pdim-xmb-game-installer.yml'
@@ -160,11 +160,16 @@ jobs:
           assert 'SG_SAFE_RO_BUILD' in m
           assert 'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in m
           make=Path('pdim-xmb-game-installer/Makefile').read_text()
-          assert 'SAFE_RO ?= 1' in make
+          assert 'SAFE_RO ?= 0' in make
           payload=Path('pdim-xmb-game-installer/src/sg_kelf_payload.c').read_text()
           assert 'uncompress(execute_kelf' in payload
           assert 'SG_KELF_OFFICIAL_CRC' in payload
           assert 'sg_kelf_check()<0' in src and 'sg_kelf_check()<0' in xmb
+          assert 'if(sg_kelf_check()<0)return -69;' in src
+          assert 'if(sg_probe(g,NULL,NULL)!=0){unmount_source();return -50;}' in src
+          assert 'if(sg_kelf_check()<0)return -69;' in xmb
+          assert 'if(sg_kelf_check()<0) {pause_result(-69);continue;}' in m
+          assert 'return sg_kelf_check()==0;' in m
           assert 'copy_new("EXECUTE.ELF",execute_kelf' in src
           assert 'src/sg_kelf_payload.c' in Path('pdim-xmb-game-installer/Makefile').read_text()
           print('PASS: post-init reconstruction and APA fail-closed')
@@ -189,7 +194,7 @@ jobs:
         shell: sh
         run: |
           set -eu
-          make -C pdim-xmb-game-installer VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
+          make -C pdim-xmb-game-installer SAFE_RO=0 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
           mkdir -p out
           cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/
           python3 - <<'PY'
@@ -200,8 +205,10 @@ jobs:
           assert int.from_bytes(b[18:20],'little')==8
           assert b'PDIM XMB GAME INSTALLER' in b
           assert b'PP.DVRISO12' not in b
-          assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in b
-          assert b'FINAL CONFIRM: HOLD L1 + R1 AND PRESS X' not in b
+          assert b'PDIM XMB GAME INSTALLER 0.4 BETA' in b
+          assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' not in b
+          assert b'FINAL CONFIRM: HOLD L1 + R1 AND PRESS X' in b
+          assert b'KELF SOURCE/RAM NOT VERIFIED; WRITES BLOCKED' in b
           assert 1000000<len(b)<5000000, len(b)
           official=Path('pdim-xmb-game-installer/assets/EXECUTE.ELF').read_bytes()
           assert official[:64] not in b
@@ -210,7 +217,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PDIM-XMB-GAME-INSTALLER-v0.4-READONLY-COMPRESSED-KELF
+          name: PDIM-XMB-GAME-INSTALLER-v0.4-WRITE-BETA-KELF-GUARDED
           path: out/PDIM_XMB_GAME_INSTALLER.ELF
           if-no-files-found: error
           retention-days: 21
