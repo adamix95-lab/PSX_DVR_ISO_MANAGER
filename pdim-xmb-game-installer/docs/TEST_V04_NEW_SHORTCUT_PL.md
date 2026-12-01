@@ -1,0 +1,48 @@
+# PDIM XMB GAME INSTALLER 0.4 — nowy skrót XMB: protokół testu na DESR-7000
+
+## Potwierdzony punkt startowy
+
+Raport z testu na fizycznym Sony PSX DESR-7000 (przekazany przez użytkownika, 2026-12-01):
+
+| Kontrola | Wynik |
+| --- | --- |
+| Kompresja / KELF ZSOURCE | 190455 bajtów |
+| KELF ZCHECK | PASS |
+| KELF PINNED CRC32 | 60A08352 |
+| KELF DECODE: INIT | 60A08352 |
+| KELF DECODE: NOW | 60A08352 |
+| Stary skrót Killzone / EXECUTE.ELF na HDD | CRC32 30F7B7EE, odczyt STABLE, 66 różnych bajtów |
+| Uruchomienie starego Killzone z XMB | PASS (poprzedni test) |
+
+**Wniosek:** naprawa mechanizmu rekonstrukcji skompresowanego, oryginalnego KELF została potwierdzona na sprzęcie. Kod instalatora 0.4 ma teraz wejść w osobny test **tworzenia NOWEGO skrótu**. Nie wynika z tego, że ścieżka zapisu APA/PFS 0.4 jest już HARDWARE PASS.
+
+Stary Killzone ma odmienny, stabilnie odczytywany KELF i może nadal dawać `FAIL -61` przy porównaniu bajt-po-bajcie. **Nie naprawiać ani nie reinstalować Killzone**; działający skrót pozostawić nietknięty. To nie jest przyczyna blokowania nowego testu.
+
+## Rozdzielenie buildów CI
+
+Workflow `.github/workflows/build-pdim-xmb-game-installer.yml` generuje dwa nazwane pliki:
+
+- `PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF`: `SAFE_RO=1`; X i TRIANGLE wyłączone w kodzie; diagnostyka SQUARE.
+- `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF`: `SAFE_RO=0`; X i TRIANGLE dostępne tylko po preflight, weryfikacji KELF i dwustopniowym potwierdzeniu.
+
+Artefakt testowy ze starego workflow nie może być pomylony z instalacyjnym: osobne katalogi, osobne nazwy, `make clean` pomiędzy kompilacjami.
+
+## Test pojedynczego NOWEGO skrótu
+
+**Warunek wejścia:** pełna kopia sektorowa całego HDD, sprawdzona możliwość odtworzenia, stabilne zasilanie; tester wyraża zgodę na ryzyko zapisu APA. Bez kopii test zatrzymać na SQUARE.
+
+1. Pozostaw działające `PP.DVRISO`, ISO z `dvr_pfs0:/ISO/`, stare skróty ICO/Killzone oraz PDIM HDD 1.2 bez zmian.
+2. Uruchom wyłącznie `PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF` z wLE-R3Z 4.80. Wybierz **inną, jeszcze nie instalowaną** grę, z poprawnym Game ID i okładką w `PP.DVRISO/ART`.
+3. SQUARE: zapisz ISO, GAME ID, ID SOURCE, TARGET, wynik PASS/FAIL. Oczekiwane dla wolnej partycji i poprawnej grafiki: `PASS (3)`, `PASS (5)` lub `PASS (0)` (ID zgodne z ISO); KELF DECODE musi pokazywać `PASS` oraz `60A08352`. W przypadku `FAIL` wstrzymaj zapisy.
+4. X: dwustopniowe potwierdzenie (ostatni ekran: przytrzymanie L1+R1 oraz X). Instalator tworzy **wyłącznie nową** 128 MiB partycję `PP.<TYTUŁ>-<GAMEID>`, formatuje PFS, kopiuje podpisany `EXECUTE.ELF`, `BOOT.ELF`, CNF, metadane, dwie grafiki PNG8 i `SHORTCUT.ID`; kończy kontrolą plików. Zanotuj wynik.
+5. Po PASS instalacji wykonaj ponownie SQUARE i sprawdź, czy istniejąca partycja jest rozpoznana poprawnie. Nie próbuj X na już istniejącym celu.
+6. TRIANGLE: dwustopniowe potwierdzenie i rejestracja wyłącznie trzech sektorów PPAA wybranej nowej partycji; zapisz wynik.
+7. Uruchom ponownie XMB, sprawdź nowy skrót, uruchom grę i wyjdź. Zweryfikuj, że niezależne ICO/Killzone i PDIM 1.2 nadal działają.
+
+**STOP/FAIL:** Nie wykonuj automatycznego kasowania, formatowania, ponownych zapisów lub naprawy po błędzie. Nie modyfikuj już istniejących partycji. Jeśli X przerwie się po utworzeniu partycji, pozostaw ją do diagnostyki.
+
+## Granice wersji 0.4
+
+- Okładka musi być wcześniej pobrana przez **PDIM 1.2 HTTPS** do `PP.DVRISO/ART/<GAME_ID>_COV.png`.
+- Brak natywnego PSXDatacenter i brak pobierania opisów; `res/info.sys` korzysta z Game ID i nazwy pliku.
+- Internetowe metadane oraz grafiki specjalnie dla skrótów XMB są zaplanowane **dopiero po HARDWARE PASS nowej instalacji** w etapie 0.5.
