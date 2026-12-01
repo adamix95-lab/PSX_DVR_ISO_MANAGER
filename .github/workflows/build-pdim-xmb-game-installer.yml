@@ -2,7 +2,7 @@ name: PDIM Standalone XMB Game Installer (development)
 on:
   workflow_dispatch:
   push:
-    branches: [fix/xmb-v03-pinned-kelf-reference]
+    branches: [fix/xmb-v04-compressed-kelf]
     paths:
       - 'pdim-xmb-game-installer/**'
       - '.github/workflows/build-pdim-xmb-game-installer.yml'
@@ -42,6 +42,17 @@ jobs:
           assert len(raw)==2026464, len(raw)
           assert zlib.crc32(raw)==0x60A08352, f'{zlib.crc32(raw):08X}'
           print('PASS: Official immutable KELF size 2026464 CRC32 60A08352')
+          PY
+          python3 pdim-xmb-game-installer/tools/make_kelf_source.py \
+            pdim-xmb-game-installer/assets/EXECUTE.ELF \
+            pdim-xmb-game-installer/build/execute_kelf_z.c
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('pdim-xmb-game-installer/build/execute_kelf_z.c').read_text()
+          assert 'const unsigned char execute_kelf_z[]' in p
+          assert 'const uint32_t crc_execute_kelf_z' in p
+          assert len(p)>100000
+          print('PASS: compressed CONST KELF generated from pinned v1.2 source')
           PY
       - name: Run host PPAA policy regression suite before cross-build
         shell: sh
@@ -100,6 +111,13 @@ jobs:
             pdim-xmb-game-installer/tests/test_sg_exec_probe.c \
             -o /tmp/sg-execute-probe-test
           /tmp/sg-execute-probe-test
+          cc -std=c11 -O2 -Wall -Wextra -Werror \
+            -Ipdim-xmb-game-installer/include \
+            pdim-xmb-game-installer/src/sg_kelf_payload.c \
+            pdim-xmb-game-installer/build/execute_kelf_z.c \
+            pdim-xmb-game-installer/tests/test_sg_kelf_payload.c \
+            -lz -o /tmp/sg-kelf-inflate-test
+          /tmp/sg-kelf-inflate-test
           python3 - <<'PY'
           from pathlib import Path
           src = Path('pdim-xmb-game-installer/src/engine.c').read_text()
@@ -137,7 +155,15 @@ jobs:
           assert '#define SG_KELF_PINNED_CRC  0x60A08352u' in header
           assert '#define SG_KELF_PINNED_SIZE 2026464u' in header
           assert 'sg_kelf_crc_entry' in m and 'sg_kelf_crc_postinit' in m
-          assert 'KELF PINNED:' in m and 'KELF EE ENTRY=' in m
+          assert 'KELF PINNED:' in m and 'KELF ZSOURCE:' in m
+          assert 'KELF DECODE:' in m and 'sg_kelf_prepare()' in m
+          payload=Path('pdim-xmb-game-installer/src/sg_kelf_payload.c').read_text()
+          assert 'uncompress(execute_kelf' in payload
+          assert 'SG_KELF_OFFICIAL_CRC' in payload
+          assert 'sg_kelf_check()<0' in src and 'sg_kelf_check()<0' in xmb
+          assert 'copy_new("EXECUTE.ELF",execute_kelf' in src
+          assert 'src/sg_kelf_payload.c' in Path('pdim-xmb-game-installer/Makefile').read_text()
+          print('PASS: post-init reconstruction and APA fail-closed')
           assert 'KELF OFFICIAL:' in detail and 'KELF EE CURRENT:' in detail
           assert 'sg_probe_execute(execute_kelf,size_execute_kelf,&kelf)' in detail
           print('PASS: immutable official reference and three EE RAM snapshots before/after init')
@@ -170,12 +196,15 @@ jobs:
           assert int.from_bytes(b[18:20],'little')==8
           assert b'PDIM XMB GAME INSTALLER' in b
           assert b'PP.DVRISO12' not in b
-          assert len(b)>1000000
+          assert 1000000<len(b)<5000000, len(b)
+          official=Path('pdim-xmb-game-installer/assets/EXECUTE.ELF').read_bytes()
+          assert official[:64] not in b
+          print('PASS: full 2MB raw KELF is no longer file-backed in linked EE ELF')
           print("PASS: MIPS ELF / standalone XMB Game Installer /",len(b),"bytes")
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PDIM-XMB-GAME-INSTALLER-v0.3.4-PINNED-REFERENCE-RO
+          name: PDIM-XMB-GAME-INSTALLER-v0.4-COMPRESSED-KELF-TEST
           path: out/PDIM_XMB_GAME_INSTALLER.ELF
           if-no-files-found: error
           retention-days: 21

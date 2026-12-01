@@ -1,4 +1,4 @@
-# PDIM XMB GAME INSTALLER 0.3.4 — niezmienny wzorzec KELF i pomiary pamięci
+# PDIM XMB GAME INSTALLER 0.4 — zabezpieczony skompresowany KELF
 
 **Punkt odniesienia: v0.1 HARDWARE PASS.** Na Sony PSX DESR-7000 użytkownik utworzył skrót Killzone, a gra uruchomiła się z XMB. Wcześniej ręczny skrót ICO też działał.
 
@@ -20,6 +20,20 @@ Po wybraniu gry przygotowuje nową partycję APA/PFS `PP.<TYTUŁ>-<GAMEID>` (128
 - **O**: wyjście
 
 X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymania L1+R1 i naciśnięcia X**.
+
+## Wersja 0.4 — naprawa osadzonego KELF (test)
+
+**Potwierdzone na DESR-7000:** instalator 0.3.4 miał wzorzec KELF zmieniony w pamięci **już na początku main()** (CRC EE `85E7163A`), mimo że plik ELF zawierał wzorcowe `EXECUTE.ELF` z wydania 1.2 (CRC `60A08352`). Działający skrót Killzone pozostał sprawny.
+
+**Zmiany:**
+1. W czasie kompilacji podpisany KELF jest weryfikowany po SHA-256 i kompresowany bezstratnie zlib (około 190 KiB zamiast 2 MB). Skompresowany wzorzec trafia do stałej `.rodata`, a nie dużej modyfikowalnej sekcji `.data`.
+2. **Po uruchomieniu IOP i kontrolera** kod odtwarza oryginalny `EXECUTE.ELF` w nowym obszarze `.bss` i weryfikuje sumę CRC `60A08352` oraz rozmiar `2026464`. Nie zmienia podpisu ani danych KELF.
+3. **Przed każdym zapisem** (tworzenie APA, kopiowanie KELF, rejestracja XMB) skompresowane źródło i odtworzony KELF są sprawdzane ponownie. Niepoprawny KELF powoduje `FAIL -69` i blokadę zapisu.
+4. SQUARE pokazuje `KELF ZSOURCE`, `KELF ZCHECK`, `KELF DECODE`, a także porównanie starego skrótu z oficjalnym KELF. Działających skrótów ICO/Killzone instalator **nie nadpisuje**.
+
+**Uwaga:** istniejący skrót Killzone utworzony za pomocą 0.1 może mieć inny KELF na HDD; nadal może pokazywać `FAIL -61` względem oficjalnego wzorca, choć gra działa. Zmiana ma umożliwić bezpieczne **przyszłe instalacje**. Nie łagodzi blokad cudzych partycji i XMB nagłówków.
+
+**Stan:** 0.4 jest nieprzetestowaną wersją eksperymentalną. Najpierw test wyłącznie SQUARE. Do zapisu APA wymagana jest zweryfikowana kopia sektorowa dysku i dalszy etap testów sprzętowych.
 
 ## Poprawka 0.3.4 — CRC oficjalnego KELF w porównaniu z pamięcią EE
 

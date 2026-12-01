@@ -1,4 +1,4 @@
-# PDIM XMB GAME INSTALLER 0.3.2 — detailed XMB KELF diagnostics
+# PDIM XMB GAME INSTALLER 0.4 — protected compressed KELF
 
 **Hardware baseline:** installer **0.1 HARDWARE PASS** on Sony PSX DESR-7000. The user successfully installed and launched **Killzone** from XMB. The earlier manual ICO XMB shortcut also worked.
 
@@ -15,6 +15,16 @@ Builds a **separate PlayStation 2 ELF**. It scans `dvr_pfs0:/ISO/` with the alre
 - Shared `PP.DVRISO` Neutrino FIX95 and `config/modules` **read-only**.
 - `PSXCOV1` cover index and PNG images already downloaded by PDIM 1.2 HTTPS, converted on-console to PNG8 XMB jackets in 140x200 and 74x108 sizes.
 - `pdim12_ppaa_plan` for the three 512-byte PPAA attribute sectors. Each selected game's partition must be new and matched by immutable identity before PPAA writes.
+
+### Stage 0.4: protected KELF loading and fail-closed checks
+
+**Hardware finding:** The 0.3.4 ELF stored the correct signed 2,026,464-byte original KELF on disk, but its writable .data reference differed in EE RAM already at main entry (CRC `85E7163A` instead of pinned `60A08352`). The existing Killzone shortcut still boots.
+
+**Fix:** build-time zlib compression stores approximately 190 KiB in CONST `.rodata`. Only after IOP/controller initialization does the installer decompress it to a new `.bss` buffer and verify exact original size and CRC. This is the original signed KELF, not a modified or re-signed executable.
+
+Before **ANY APA partition creation, PFS KELF copy, or XMB header registration**, the loader verifies the compressed source and decoded runtime buffer. Invalid source returns `FAIL -69` and blocks all writes. Existing shortcuts are never overwritten. Legacy 0.1 XMB shortcuts may still fail an exact-pinned comparison even when games launch; do not reinstall them solely for that reason.
+
+**Status: UNTESTED on Sony PSX hardware. Test SQUARE only first; X and TRIANGLE must not be used until hardware acceptance and verified full HDD image backup.**
 
 ### Stage 0.3.2: detailed, read-only EXECUTE.ELF integrity
 
