@@ -32,7 +32,7 @@ Sony PSX DESR hardware confirmed `KELF ZCHECK: PASS` and `KELF DECODE INIT=60A08
 
 Before **ANY APA partition creation, PFS KELF copy, or XMB header registration**, the loader verifies the compressed source and decoded runtime buffer. Invalid source returns `FAIL -69` and blocks all writes. Existing shortcuts are never overwritten. Legacy 0.1 XMB shortcuts may still fail an exact-pinned comparison even when games launch; do not reinstall them solely for that reason.
 
-**Status: UNTESTED on Sony PSX hardware. Test SQUARE only first; X and TRIANGLE must not be used until hardware acceptance and verified full HDD image backup.**
+**Hardware result:** the compressed-KELF `ZCHECK` and `DECODE` path has **PASS on the physical DESR-7000** (INIT and NOW CRC `60A08352`). The **new-shortcut write/APA workflow has NOT yet passed its own hardware test**. For this stage CI provides separate read-only and guarded-write ELFs; use the write build only with a full, verified, recoverable sector-level HDD image backup. The old working Killzone shortcut remains unchanged. See [v0.4 hardware test steps](docs/TEST_V04_NEW_SHORTCUT_PL.md) and [v0.5 metadata/cover roadmap](docs/ROADMAP_V05_GAME_METADATA_PL.md).
 
 ### Stage 0.3.2: detailed, read-only EXECUTE.ELF integrity
 
