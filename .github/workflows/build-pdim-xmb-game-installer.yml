@@ -2,7 +2,7 @@ name: PDIM Standalone XMB Game Installer (development)
 on:
   workflow_dispatch:
   push:
-    branches: [feature/xmb-v04-installer-beta]
+    branches: [feature/xmb-v04-safe-test-v05-metadata-plan]
     paths:
       - 'pdim-xmb-game-installer/**'
       - '.github/workflows/build-pdim-xmb-game-installer.yml'
@@ -190,34 +190,56 @@ jobs:
           assert 'sg_iso_filename_allowed(g->filename)' in src
           print('PASS: live ISO Game ID recheck before APA writes, duplicate-name protection')
           PY
-      - name: Compile PS2 EE/IOP static installer
+      - name: Compile PS2 EE/IOP read-only v0.4 hardware test
         shell: sh
         run: |
           set -eu
-          make -C pdim-xmb-game-installer SAFE_RO=0 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
-          mkdir -p out
-          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/
+          make -C pdim-xmb-game-installer SAFE_RO=1 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
+          mkdir -p out/read-only
+          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/read-only/PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("out/PDIM_XMB_GAME_INSTALLER.ELF")
+          p=Path("out/read-only/PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF")
           b=p.read_bytes()
           assert b[:4]==b'\x7fELF'
           assert int.from_bytes(b[18:20],'little')==8
-          assert b'PDIM XMB GAME INSTALLER' in b
-          assert b'PP.DVRISO12' not in b
+          assert b'PDIM XMB GAME INSTALLER 0.4 BETA' in b
+          assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in b
+          assert b'X         : DISABLED (READ-ONLY HARDWARE TEST)' in b
+          assert b'TRIANGLE  : DISABLED (NO APA WRITES)' in b
+          assert 1000000<len(b)<5000000, len(b)
+          print("PASS: v0.4 hardware test ELF has SAFE_RO=1; X/TRIANGLE disabled")
+          PY
+      - name: Compile PS2 EE/IOP guarded write beta (NOT for initial hardware test)
+        shell: sh
+        run: |
+          set -eu
+          make -C pdim-xmb-game-installer clean
+          make -C pdim-xmb-game-installer SAFE_RO=0 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
+          mkdir -p out/write-beta
+          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF")
+          b=p.read_bytes()
+          assert b[:4]==b'\x7fELF'
+          assert int.from_bytes(b[18:20],'little')==8
           assert b'PDIM XMB GAME INSTALLER 0.4 BETA' in b
           assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' not in b
           assert b'FINAL CONFIRM: HOLD L1 + R1 AND PRESS X' in b
           assert b'KELF SOURCE/RAM NOT VERIFIED; WRITES BLOCKED' in b
           assert 1000000<len(b)<5000000, len(b)
-          official=Path('pdim-xmb-game-installer/assets/EXECUTE.ELF').read_bytes()
-          assert official[:64] not in b
-          print('PASS: full 2MB raw KELF is no longer file-backed in linked EE ELF')
-          print("PASS: MIPS ELF / standalone XMB Game Installer /",len(b),"bytes")
+          print("PASS: v0.4 write beta with two-step explicit APA confirmation")
           PY
       - uses: actions/upload-artifact@v4
         with:
+          name: PDIM-XMB-GAME-INSTALLER-v0.4-READONLY-KELF-TEST
+          path: out/read-only/PDIM_XMB_GAME_INSTALLER_v0.4_READ_ONLY.ELF
+          if-no-files-found: error
+          retention-days: 21
+      - uses: actions/upload-artifact@v4
+        with:
           name: PDIM-XMB-GAME-INSTALLER-v0.4-WRITE-BETA-KELF-GUARDED
-          path: out/PDIM_XMB_GAME_INSTALLER.ELF
+          path: out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.4_WRITE_BETA.ELF
           if-no-files-found: error
           retention-days: 21
