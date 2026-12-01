@@ -6,7 +6,7 @@
 
 Docelowo **całość działa z poziomu XMB GAME INSTALLER 0.5 bez konieczności wcześniejszego uruchamiania PDIM 1.2**: dla wybranej gry można wywołać `DOWNLOAD GAME INFO + MISSING ART` (proponowany nowy przycisk R1), a przed instalacją skrótu wyświetlany jest podgląd danych. Pobieranie i zapisy PFS są osobnym, bezpiecznym etapem; nie wywołują automatycznie nowego zapisu APA ani rejestracji XMB. Wewnętrznie należy użyć przetestowanego stosu HTTPS PDIM 1.2, nie powielać implementacji TLS. Wersja początkowa może oferować ręczne żądanie pobrania; później opcjonalnie pobieranie braków na żądanie instalacji po potwierdzeniu.
 
-Po wskazaniu gry ISO instalator rozpoznaje jej rzeczywisty Game ID, np. `SCUS_974.02`, i zamiast wyświetlać wyłącznie nazwę ISO może pokazać:
+Po wskazaniu gry ISO instalator rozpoznaje jej rzeczywisty Game ID, np. `SCUS_974.02`, który służy zarówno do pobierania danych, jak i do jednoznacznego nazwania nowej partycji XMB (`PP.SCUS97402`), i zamiast wyświetlać wyłącznie nazwę ISO może pokazać:
 - oficjalny tytuł, Game ID, region;
 - wydawcę, producenta, gatunek, datę wydania;
 - opcjonalnie języki, liczbę graczy i krótką informację o grze;
