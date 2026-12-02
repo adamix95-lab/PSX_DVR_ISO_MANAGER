@@ -359,6 +359,14 @@ static void download_selected_cover(sg_game *g) {
       return;
     }
   }
+  /* Cached COVERS.IDX can be stale if a user replaced an ISO under the
+   * same filename. A positively different LIVE boot ID blocks download;
+   * unsupported DVR sector seeks still allow the verified cache fallback. */
+  rc=sg_check_iso_id(g);
+  if(rc<0) {
+    pause_result(rc==SG_ISO_ID_MISMATCH?-63:-62);
+    return;
+  }
   if(!sg_usb_asset_path(0,SG_USB_COVER,g->game_id,path,sizeof(path)) ||
      !sg_usb_asset_path(1,SG_USB_COVER,g->game_id,probe,sizeof(probe))) {
     pause_result(-65);
