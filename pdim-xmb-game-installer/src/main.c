@@ -174,6 +174,19 @@ static int pad_initialize_bounded(void) {
     /* Do not terminate a thread which may own an active IOP RPC buffer. */
     return -ETIMEDOUT;
 }
+/* After our IOP reset, the USB mass-storage block device may need a
+ * few moments to enumerate. Bound the poll: never hang or write APA. */
+static int usb_wait_ready(void) {
+    for(int attempt=0;attempt<60;attempt++) {
+        int fd=fileXioDopen("mass0:/");
+        if(fd>=0) {
+            fileXioDclose(fd);
+            return 1;
+        }
+        DelayThread(100000);
+    }
+    return 0;
+}
 /* Fixed console coordinates avoid cumulative indents and line wraps. */
 
 static int selected=0;
@@ -383,6 +396,10 @@ int main(void) {
     scr_printf("PAD ERROR %d. NO DISK WRITE. REBOOT.\n",rc);
     for(;;) DelayThread(1000000);
   }
+  if(usb_wait_ready())
+    scr_printf("USB FAT32 READY (mass0)\n");
+  else
+    scr_printf("WARN: mass0 NOT READY - USB DATA NOT AVAILABLE\n");
   /* Decode only after both IOP/PAD init have completed. Bad source means
    * read-only menu remains available but X/TRIANGLE are fail-closed. */
   int kelf_rc=sg_kelf_prepare();
