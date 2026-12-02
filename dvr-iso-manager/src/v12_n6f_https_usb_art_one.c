@@ -245,7 +245,9 @@ static void n6g_ui_redraw(void) {
   scr_clear();
   scr_setCursor(0);
   scr_setXY(2,2);
-#ifdef DESR_HDD12_HTTPS
+#ifdef DESR_XMB05_HTTPS
+  scr_printf("PDIM XMB 0.5B HTTPS -> USB\n");
+#elif defined(DESR_HDD12_HTTPS)
   scr_printf("PSX DVR ISO MANAGER 1.2 HDD\n");
 #else
   scr_printf("PSX DVR ISO MANAGER 1.2 USB\n");
@@ -267,7 +269,11 @@ static void n6g_ui_redraw(void) {
       if(n6g_ui_progress.errors)
         scr_printf("ERROR DURING DOWNLOAD\n");
     }
+#ifdef DESR_XMB05_HTTPS
+    scr_printf("\nRETURNING TO XMB INSTALLER...\n");
+#else
     scr_printf("\nRETURNING TO MANAGER...\n");
+#endif
     return;
   }
   if(!n6g_ui_started) {
@@ -275,7 +281,11 @@ static void n6g_ui_redraw(void) {
     scr_printf("PLEASE WAIT...\n");
     return;
   }
+#ifdef DESR_XMB05_HTTPS
+  scr_printf("DOWNLOADING SELECTED COVER\n");
+#else
   scr_printf("DOWNLOADING MISSING COVERS\n");
+#endif
   scr_printf("PLEASE WAIT...\n\n");
   first=n6g_ui_progress.completed-USB12_UI_VISIBLE_ROWS+1;
   if(first<1)first=1;
