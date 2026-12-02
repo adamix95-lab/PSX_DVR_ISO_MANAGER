@@ -1,4 +1,6 @@
-# PDIM XMB GAME INSTALLER 0.5A — USB FIRST (eksperymentalna wersja)
+# PDIM XMB GAME INSTALLER 0.5A — USB FIRST (przetestowany odczyt USB)
+
+**2026-12-02: użytkownik potwierdził działanie wariantu USB-first na fizycznym Sony PSX DESR-7000.** Test potwierdza działanie aplikacji w konfiguracji USB, ale nie jest jeszcze testem pobierania HTTPS bezpośrednio na konsoli ani pełnym testem zapisu nowej partycji przez wariant 0.5A. Kolejny osobny etap: **0.5B native HTTPS → pliki metadanych i okładek na USB**, bez przenoszenia ich na `PP.DVRISO`.
 
 **Cel:** ELF, GAME_DATA, okładki i indeksy gier mogą znajdować się razem na pendrivie FAT32 w `mass0:/PDIM_XMB/`. Nie trzeba kopiować żadnych z tych danych do `PP.DVRISO`. Obsługiwany jest też istniejący katalog USB PDIM 1.2: `mass0:/DESR_DVR/`.
 
