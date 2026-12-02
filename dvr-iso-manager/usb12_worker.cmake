@@ -75,6 +75,16 @@ endif()
 if(DESR_USB12_SIMPLE_UI)
   target_compile_definitions(${target} PRIVATE N6G_UI_SIMPLE=1)
 endif()
+if(DESR_XMB05_HTTPS)
+  # This is a separate ELF selected by the XMB installer. The pinned
+  # TLS/Roughtime/PNG engine is unchanged; only USB paths and target
+  # selection are redirected for a *single* validated Game ID.
+  if(DESR_HDD12_HTTPS OR NOT DESR_USB12_EMBEDDED_WORKER OR
+     NOT DESR_USB12_USE_CPU_ENTROPY)
+    message(FATAL_ERROR "XMB v0.5B requires USB+CPU entropy+return loader")
+  endif()
+  target_compile_definitions(${target} PRIVATE DESR_XMB05_HTTPS=1)
+endif()
 option(DESR_USB12_EMBEDDED_WORKER "Return to the single-file Manager" OFF)
 if(DESR_USB12_EMBEDDED_WORKER)
   target_compile_definitions(${target} PRIVATE DESR_USB12_ONE_ELF=1)
