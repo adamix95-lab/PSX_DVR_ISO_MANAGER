@@ -1,3 +1,14 @@
+# PDIM XMB GAME INSTALLER 0.5A — USB FIRST (eksperymentalna wersja)
+
+**Cel:** ELF, GAME_DATA, okładki i indeksy gier mogą znajdować się razem na pendrivie FAT32 w `mass0:/PDIM_XMB/`. Nie trzeba kopiować żadnych z tych danych do `PP.DVRISO`. Obsługiwany jest też istniejący katalog USB PDIM 1.2: `mass0:/DESR_DVR/`.
+
+**Przetestowana wersja 0.4 pozostaje bez zmian.** ISO nadal znajdują się na DVR; utworzone skróty XMB korzystają z Neutrino na istniejącej `PP.DVRISO`. Tego wymagania uruchamiania nie zmieniamy ani nie usuwamy partycji. Do pierwszego testu 0.5A użyj wariantu `USB_READ_ONLY`, bez tworzenia partycji.
+
+**Instrukcja:** [USB FIRST — rozpakowanie i test na DESR](docs/USB_FIRST_V05A_TEST_PL.md). Natywny downloader HTTPS na konsoli pozostaje celem 0.5B; obecny pomocniczy skrypt Python pobiera metadane po HTTPS na PC, a R1 je odczytuje z USB.
+
+---
+
+## Poprzedni etap 0.5A (cache w PFS) — zachowany jako historia
 # PDIM XMB GAME INSTALLER 0.5A — ONLINE METADATA (ETAP M1)
 
 **Gałąź rozwojowa: `feature/xmb-v05-online-metadata-m1`.** Dodałem narzędzie PC pobierające po HTTPS dane z PSXDatacenter na podstawie Game ID oraz ścisły format `PDIM_META_V1`. Po skopiowaniu pliku `.TXT` do `PP.DVRISO/GAME_DATA/` instalator pokazuje pod R1 informacje o grze **tylko do odczytu**. Dotychczasowy mechanizm APA/PFS i uruchamiania skrótów XMB z wersji 0.4 pozostaje bez zmian.
