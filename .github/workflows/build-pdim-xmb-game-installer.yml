@@ -238,6 +238,10 @@ jobs:
           assert 'sg_meta_parse(data,used,game->game_id,out)' in s
           assert 'R1        : GAME INFO FROM USB (READ ONLY)' in main
           assert 'if(keys&PAD_R1){show_metadata(g);continue;}' in main
+          assert 'usb_wait_ready()' in main
+          assert 'fileXioDopen("mass0:/")' in main
+          assert 'DelayThread(100000)' in main
+          assert 'WARN: mass0 NOT READY' in main
           assert 'sg_build_info(g,info,sizeof(info))' in engine
           assert 'PDIM XMB GAME INSTALLER 0.5A USB (META RO)' in main
           assert 'sg_cover_source_path(g->game_id,art,sizeof(art))' in engine
