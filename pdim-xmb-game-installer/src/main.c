@@ -183,7 +183,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.5A - HDD (META RO)\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.5A USB (META RO)\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -203,7 +203,7 @@ static void display(void) {
     scr_setXY(2,10);
     scr_printf("TARGET: %s\n",g->partition[0]?g->partition:"NOT AVAILABLE");
     scr_setXY(2,11);
-    scr_printf("COVER: %s\n",g->cover_available?"PDIM ART FOUND":"NO PNG / USE PDIM HTTPS FIRST");
+    scr_printf("COVER: %s\n",g->cover_available?"PDIM ART FOUND":"NO ART - PUT PNG ON USB");
   } else {
     scr_setXY(2,7);
     scr_printf("NO DVR ISO GAMES FOUND. CHECK DVR STORAGE.\n");
@@ -225,7 +225,7 @@ static void display(void) {
   scr_printf("TRIANGLE  : REGISTER XMB (AFTER CORE PASS)\n");
 #endif
   scr_setXY(2,21);
-  scr_printf("R1        : GAME INFO FROM CACHE (READ ONLY)\n");
+  scr_printf("R1        : GAME INFO FROM USB (READ ONLY)\n");
   scr_setXY(2,22);
   scr_printf("CIRCLE    : EXIT\n");
   scr_setXY(2,25);
@@ -270,8 +270,8 @@ static void pause_result(int rc) {
   clear_keys();
   for(;;) if(poll_keys()&(PAD_CROSS|PAD_CIRCLE)) break;
 }
-/* 0.5A: metadata is fetched by the PC helper and transferred to GAME_DATA.
- * On the PSX R1 only inspects the existing validated read-only cache.
+/* 0.5A USB-first: PC helper writes to USB:/PDIM_XMB/GAME_DATA.
+ * On the PSX R1 only inspects a validated FAT32 USB cache.
  * Never modifies XMB, CNF, GAME_DATA, ISO, APA or installed shortcuts. */
 static void show_metadata(const sg_game *g) {
   sg_game_metadata m;
@@ -296,11 +296,11 @@ static void show_metadata(const sg_game *g) {
                              m.date,m.region);
   } else if(rc==0) {
     scr_printf("NO CACHED DATA FOR THIS GAME ID\n");
-    scr_setXY(2,10);scr_printf("USE PC TOOL AND COPY TXT TO PP.DVRISO/GAME_DATA\n");
+    scr_setXY(2,10);scr_printf("PUT TXT ON USB:/PDIM_XMB/GAME_DATA\n");
   } else if(rc==-2) {
     scr_printf("CACHE INVALID OR WRONG GAME ID - IGNORED\n");
   } else {
-    scr_printf("SOURCE PFS READ-ONLY ERROR - NO WRITES\n");
+    scr_printf("USB GAME DATA READ ERROR - NO WRITES\n");
   }
   scr_setXY(2,18);
   scr_printf("INFO ONLY - NO APA, PFS OR XMB WRITES\n");
@@ -371,7 +371,7 @@ int main(void) {
   sg_kelf_crc_entry=sg_kelf_compressed_crc();
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.5A - METADATA CACHE\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.5A USB - METADATA\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
