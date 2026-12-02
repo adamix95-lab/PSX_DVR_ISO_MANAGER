@@ -355,6 +355,13 @@ int sg_scan(void) {
     parse_cover_index("pfs1:/COVERS.IDX",SG_ID_SOURCE_INDEX);
     parse_cover_index("pfs1:/COVERS.BAK",SG_ID_SOURCE_BACKUP);
     parse_scan_report("pfs1:/COVER_SCAN.LOG");
+    /* An ISO can be indexed on USB while its ART still lives on HDD.
+     * Re-evaluate only after the optional PFS mount is available. */
+    for(int i=0;i<sg_count;i++)if(sg_games[i].game_id[0]) {
+      sg_game *g=&sg_games[i];
+      g->cover_available=is_png(g->game_id);
+      if(g->cover_available)make_partition(g);
+    }
     unmount_source();
   }
   /* The new name uses only Game ID, regardless of the ISO filename.
