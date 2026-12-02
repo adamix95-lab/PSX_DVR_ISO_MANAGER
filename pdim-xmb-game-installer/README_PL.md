@@ -1,3 +1,13 @@
+# PDIM XMB GAME INSTALLER 0.5B — HTTPS COVER -> USB (test)
+
+**Nowa gałąź testowa:** `feature/xmb-v05b-usb-https-cover-worker`. W menu dodano **R2 — pobierz brakującą okładkę wybranej gry bezpośrednio na pendrive**. HTTPS działa w osobnym ELF, korzystając z kodu wolfSSL, Roughtime TXRyan, entropii CPU i bezpiecznego zapisu FAT z przetestowanego PDIM USB 1.2.
+
+**Pierwszy build jest APA READ ONLY:** przyciski X i TRIANGLE pozostają zablokowane; R2 zapisuje tylko nowy PNG do `mass0:/PDIM_XMB/ART/`. `PP.DVRISO` i ISO nie są modyfikowane. Pod R1 nadal odczytujemy metadane TXT z USB — natywne pobieranie TXT po HTTPS nie jest jeszcze zintegrowane.
+
+**Użycie:** rozpakuj testowy ZIP do USB FAT32, umieść własny `PDIM_XMB/V12_NET.CNF` (można skopiować z działającego USB PDIM 1.2), wybierz grę bez okładki i naciśnij R2. [Pełna instrukcja i ryzyka](docs/TEST_V05B_USB_HTTPS_PL.md). Sprawdzona na sprzęcie wersja 0.4 i wariant 0.5A USB-first pozostają nietknięte.
+
+---
+
 # PDIM XMB GAME INSTALLER 0.5A — USB FIRST (przetestowany odczyt USB)
 
 **2026-12-02: użytkownik potwierdził działanie wariantu USB-first na fizycznym Sony PSX DESR-7000.** Test potwierdza działanie aplikacji w konfiguracji USB, ale nie jest jeszcze testem pobierania HTTPS bezpośrednio na konsoli ani pełnym testem zapisu nowej partycji przez wariant 0.5A. Kolejny osobny etap: **0.5B native HTTPS → pliki metadanych i okładek na USB**, bez przenoszenia ich na `PP.DVRISO`.
