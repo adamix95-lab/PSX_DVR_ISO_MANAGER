@@ -1,3 +1,14 @@
+# PDIM XMB GAME INSTALLER 0.5A — USB FIRST (experimental)
+
+The standalone ELF, game metadata, 140x200 PNG covers and Game ID indexes can all live under `mass0:/PDIM_XMB/` on one FAT32 USB device. Existing USB Manager 1.2 files under `mass0:/DESR_DVR/` are supported as fallback. No metadata or artwork needs to be copied into `PP.DVRISO`.
+
+**Important:** GAME ISOs stay in the Sony DVR area and game launchers still reference shared Neutrino modules on the existing `PP.DVRISO`; **do not remove** that partition. Only the creation of a new `PP.<GAMEID>` shortcut and its XMB registration write to APA/PFS, with the established confirmations. The 0.4 hardware-verified baseline is unchanged.
+
+**First hardware test:** use the `USB_READ_ONLY` ELF, not the experimental write beta. See [USB-first setup and test guide (Polish)](docs/USB_FIRST_V05A_TEST_PL.md). Native HTTPS downloading of game data/art directly on the DESR is a future 0.5B milestone, not implemented in this 0.5A experiment.
+
+---
+
+## Earlier 0.5A PFS cache documentation (historical)
 # PDIM XMB GAME INSTALLER 0.5A — ONLINE METADATA (M1 TEST)
 
 **Development only — branch `feature/xmb-v05-online-metadata-m1`.** The experimental PC helper fetches a PSXDatacenter record via HTTPS by Game ID and writes a strict `PDIM_META_V1` cache file. Copy it to `PP.DVRISO/GAME_DATA/` and use **R1** in the standalone installer to inspect it **read-only**. The previously tested XMB installation and boot chain from 0.4 has not been changed.
