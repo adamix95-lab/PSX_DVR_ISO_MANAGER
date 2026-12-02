@@ -8,6 +8,7 @@
 #include "iso_utils.h"
 #include "cover_index.h"
 #include "sg_policy.h"
+#include "sg_metadata.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -98,6 +99,32 @@ static int mount_source(void) {
 static void unmount_source(void) {
   if(src_mounted){fileXioUmount("pfs1:");src_mounted=0;}
 }
+/* 0.5A: read advisory metadata from the existing PP.DVRISO only.
+ * Never writes a PFS file or changes the XMB installer output format.
+ * Existing 0.4 shortcut verification stays exact-byte compatible. */
+int sg_meta_read_game(const sg_game *game,sg_game_metadata *out) {
+  if(!out)return -2;
+  memset(out,0,sizeof(*out));
+  if(!game || !desr_valid_game_id(game->game_id))return -2;
+  if(mount_source()<0)return -3;
+  char path[96],data[SG_META_MAX_BYTES+1];
+  snprintf(path,sizeof(path),"pfs1:/GAME_DATA/%s.TXT",game->game_id);
+  int fd=fileXioOpen(path,FIO_O_RDONLY,0);
+  if(fd<0){unmount_source();return 0;}
+  size_t used=0;
+  int last=0;
+  while(used<sizeof(data)) {
+    int n=fileXioRead(fd,data+used,(int)(sizeof(data)-used));
+    if(n<=0){last=n;break;}
+    used+=(size_t)n;
+  }
+  int closed=fileXioClose(fd);
+  unmount_source();
+  if(last<0 || closed<0)return -3;
+  if(used>SG_META_MAX_BYTES)return -2;
+  return sg_meta_parse(data,used,game->game_id,out)?1:-2;
+}
+
 static int mount_target(const char *part,int rw) {
   char device[56];
   if(dst_mounted||!part||strncmp(part,"PP.",3))return -1;
