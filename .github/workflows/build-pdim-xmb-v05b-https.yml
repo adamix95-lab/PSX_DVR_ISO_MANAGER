@@ -125,7 +125,9 @@ jobs:
           grep -Fx 'mass0:/PDIM_XMB/N4E.CA' /tmp/worker-strings
           grep -Fx 'mass0:/PDIM_XMB/PDIM_XMB_GAME_INSTALLER.ELF' /tmp/worker-strings
           grep -F 'mass0:/PDIM_XMB/ART' /tmp/worker-strings
-          grep -Fx 'PDIM XMB 0.5B - HTTPS ONE COVER TO USB' /tmp/worker-strings
+          grep -Fx 'PDIM XMB 0.5B HTTPS -> USB' /tmp/worker-strings
+          grep -Fx 'DOWNLOADING SELECTED COVER' /tmp/worker-strings
+          grep -Fx 'RETURNING TO XMB INSTALLER...' /tmp/worker-strings
           if grep -F 'hdd0:PP.DVRISO12' /tmp/worker-strings; then exit 1; fi
           python3 - <<'PY'
           from pathlib import Path
