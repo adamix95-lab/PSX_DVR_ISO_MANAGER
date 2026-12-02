@@ -1,6 +1,6 @@
 # PDIM XMB GAME INSTALLER 0.4 BETA — instalowanie nowych skrótów XMB
 
-**Gałąź rozwojowa:** `feature/xmb-v04-safe-test-v05-metadata-plan`. Workflow GitHub Actions przygotowuje osobne pliki `READ_ONLY` (`SAFE_RO=1`) i `WRITE_BETA` (`SAFE_RO=0`). Odtwarzanie KELF przeszło już testy na DESR-7000, ale **instalacja nowego skrótu z zapisem APA/PFS wymaga testu sprzętowego** i wcześniej wykonanej, zweryfikowanej kopii sektorowej HDD.
+**Gałąź rozwojowa:** `feature/xmb-v04-safe-test-v05-metadata-plan`. Workflow GitHub Actions przygotowuje osobne pliki `READ_ONLY` (`SAFE_RO=1`) i `WRITE_BETA` (`SAFE_RO=0`). **HARDWARE PASS (DESR-7000, 2 grudnia 2026): BLACK, Killzone i Cold Fear — 3/3 gier przeszły SQUARE przed/po instalacji, pojawiają się w XMB i uruchamiają się z XMB.** Odtwarzanie KELF również przeszło wcześniejszy test sprzętowy. Kopia sektorowa całego HDD pozostaje wymagana przed kolejnymi operacjami zapisu APA. [Szczegóły testów](docs/TEST_V04_NEW_SHORTCUT_PL.md).
 
 **Punkt odniesienia: v0.1 HARDWARE PASS.** Na Sony PSX DESR-7000 użytkownik utworzył skrót Killzone, a gra uruchomiła się z XMB. Wcześniej ręczny skrót ICO też działał.
 
@@ -33,7 +33,7 @@ X i TRIANGLE mają dwa etapy potwierdzania. Ostatecznie wymagają **przytrzymani
 
 Zabezpieczenia z wariantu RO: oryginalny podpisany `EXECUTE.ELF` jest odtwarzany ze skompresowanego źródła, zawsze sprawdzany względem CRC `60A08352`. Dodatkowo sprawdzana jest integralność KELF i nieobecność partycji **tuż przed jej utworzeniem**, a CRC ponownie tuż przed zapisaniem sektorów XMB. Każdy niespełniony warunek kończy operację bez przechodzenia dalej.
 
-**Uwaga dotycząca kopii:** jeżeli nie ma kompletnej, sprawdzonej kopii sektorowej HDD, nie wykonuj kroków X/TRIANGLE. Pierwsze testy na fizycznym DESR powinny ograniczyć się do SQUARE i powrotu O.
+**Uwaga dotycząca kopii:** chociaż instalacja i start skrótów XMB przeszły już testy sprzętowe na 3 grach, przed kolejnymi operacjami X/TRIANGLE nadal wymagana jest kompletna, sprawdzona kopia sektorowa HDD.
 
 **Kolejny etap: 0.5 ONLINE METADATA & COVERS.** Szczegółowy zakres: [ROADMAP_ONLINE_PL.md](ROADMAP_ONLINE_PL.md).
 
@@ -170,7 +170,7 @@ Poprzedni FAIL -62 dla Killzone mógł oznaczać brak możliwości rozpoznania I
 
 ## Bezpieczeństwo
 
-**Operacje APA mogą uszkodzić system i dane na HDD konsoli Sony PSX.** Wymagana jest pełna, sprawdzona i możliwa do odtworzenia **kopia sektorowa całego dysku**. Nowy ELF nie został przetestowany na fizycznej konsoli. Zalecany pierwszy test to uruchomienie i użycie tylko SQUARE, bez X i TRIANGLE. Nie twórz, nie kasuj i nie formatuj obcych partycji. Nie ma automatycznej naprawy nieudanej instalacji.
+**Operacje APA mogą uszkodzić system i dane na HDD konsoli Sony PSX.** Wymagana jest pełna, sprawdzona i możliwa do odtworzenia **kopia sektorowa całego dysku**. Wersja 0.4 przeszła na fizycznym DESR-7000 test SQUARE + utworzenie skrótu + start z XMB dla trzech gier; szersza kompatybilność nadal nie jest gwarantowana. Nie twórz, nie kasuj i nie formatuj obcych partycji. Nie ma automatycznej naprawy nieudanej instalacji.
 
 Wersja 0.2 nie zawiera jeszcze pobierania metadanych, opisów i screenshotów z PSXDatacenter. Pliki `info.sys` tworzy z nazwy ISO i Game ID, a grafiki PNG8 generuje z istniejącej okładki PDIM. Tę funkcję rozszerzymy osobno.
 
