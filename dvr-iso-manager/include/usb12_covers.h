@@ -5,7 +5,11 @@
 #include "n6_usb_art.h"
 
 #ifdef DESR_USB12_ONE_ELF
-#ifdef DESR_HDD12_HTTPS
+#ifdef DESR_XMB05_HTTPS
+/* Separate, single-target XMB v0.5B HTTPS worker returns to the
+ * standalone XMB installer from USB after isolated IOP reset. */
+#define DESR_USB12_MANAGER_ELF DESR_APP_ROOT "PDIM_XMB_GAME_INSTALLER.ELF"
+#elif defined(DESR_HDD12_HTTPS)
 /* The HDD 1.2 test app is isolated on PP.DVRISO12, in PFS1. This is
  * also the HTTPS worker's exact return path after its clean IOP reset. */
 #define DESR_USB12_MANAGER_ELF DESR_APP_ROOT "DVR_ISO_MANAGER_HDD.ELF"
