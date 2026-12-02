@@ -1,8 +1,8 @@
-name: PDIM Standalone XMB Game Installer 0.5A Metadata Cache (development)
+name: PDIM XMB Installer 0.5A USB-First (experimental)
 on:
   workflow_dispatch:
   push:
-    branches: [feature/xmb-v05-online-metadata-m1]
+    branches: [feature/xmb-v05-usb-first]
     paths:
       - 'pdim-xmb-game-installer/**'
       - '.github/workflows/build-pdim-xmb-game-installer.yml'
@@ -218,6 +218,12 @@ jobs:
             pdim-xmb-game-installer/tests/test_sg_metadata.c \
             -o /tmp/xmb-05a-metadata-parser
           /tmp/xmb-05a-metadata-parser
+          cc -std=c11 -O2 -Wall -Wextra -Werror \
+            -Ipdim-xmb-game-installer/include \
+            pdim-xmb-game-installer/src/sg_usb_assets.c \
+            pdim-xmb-game-installer/tests/test_sg_usb_assets.c \
+            -o /tmp/xmb-05a-usb-path-test
+          /tmp/xmb-05a-usb-path-test
           python3 pdim-xmb-game-installer/tests/test_psxdatacenter_meta.py
           python3 - <<'PY'
           from pathlib import Path
@@ -225,15 +231,23 @@ jobs:
           main=Path('pdim-xmb-game-installer/src/main.c').read_text()
           assert 'sg_meta_read_game(const sg_game *game,' in engine
           s=engine.split('int sg_meta_read_game(',1)[1].split('static int mount_target(',1)[0]
-          assert 'mount_source()' in s and 'unmount_source()' in s
+          assert 'mount_source()' not in s and 'unmount_source()' not in s
+          assert 'sg_usb_asset_path(root,SG_USB_METADATA,game->game_id' in s
           assert 'FIO_O_RDONLY' in s
           assert 'fileXioWrite(' not in s and 'fileXioFormat(' not in s
           assert 'sg_meta_parse(data,used,game->game_id,out)' in s
-          assert 'R1        : GAME INFO FROM CACHE (READ ONLY)' in main
+          assert 'R1        : GAME INFO FROM USB (READ ONLY)' in main
           assert 'if(keys&PAD_R1){show_metadata(g);continue;}' in main
           assert 'sg_build_info(g,info,sizeof(info))' in engine
-          assert 'PDIM XMB GAME INSTALLER 0.5A - HDD (META RO)' in main
-          print('PASS: 0.5A R1 cache inspection is read-only and existing XMB payload remains intact')
+          assert 'PDIM XMB GAME INSTALLER 0.5A USB (META RO)' in main
+          assert 'sg_cover_source_path(g->game_id,art,sizeof(art))' in engine
+          assert 'sg_cover_source_path(g->game_id,src,sizeof(src))' in engine
+          assert 'sg_usb_asset_path(root,SG_USB_INDEX' in engine
+          assert 'sg_usb_asset_path(root,SG_USB_BACKUP' in engine
+          assert 'sg_usb_asset_path(root,SG_USB_SCAN_LOG' in engine
+          assert 'sg_meta_read_game(' not in engine.split('int sg_install_core(',1)[1]
+          assert 'pfs1:/neutrino_hdd.elf' in engine
+          print('PASS: USB-first metadata/ART/ISO index, shared Neutrino remains PP.DVRISO')
           PY
       - name: Compile PS2 EE/IOP read-only v0.5A metadata test
         shell: sh
@@ -241,14 +255,14 @@ jobs:
           set -eu
           make -C pdim-xmb-game-installer SAFE_RO=1 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
           mkdir -p out/read-only
-          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/read-only/PDIM_XMB_GAME_INSTALLER_v0.5A_READ_ONLY.ELF
+          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/read-only/PDIM_XMB_GAME_INSTALLER_v0.5A_USB_READ_ONLY.ELF
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("out/read-only/PDIM_XMB_GAME_INSTALLER_v0.5A_READ_ONLY.ELF")
+          p=Path("out/read-only/PDIM_XMB_GAME_INSTALLER_v0.5A_USB_READ_ONLY.ELF")
           b=p.read_bytes()
           assert b[:4]==b'\x7fELF'
           assert int.from_bytes(b[18:20],'little')==8
-          assert b'PDIM XMB GAME INSTALLER 0.5A - HDD (META RO)' in b
+          assert b'PDIM XMB GAME INSTALLER 0.5A USB (META RO)' in b
           assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in b
           assert b'X         : DISABLED (READ-ONLY HARDWARE TEST)' in b
           assert b'TRIANGLE  : DISABLED (NO APA WRITES)' in b
@@ -262,14 +276,14 @@ jobs:
           make -C pdim-xmb-game-installer clean
           make -C pdim-xmb-game-installer SAFE_RO=0 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
           mkdir -p out/write-beta
-          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.5A_WRITE_BETA.ELF
+          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.5A_USB_WRITE_BETA.ELF
           python3 - <<'PY'
           from pathlib import Path
-          p=Path("out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.5A_WRITE_BETA.ELF")
+          p=Path("out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.5A_USB_WRITE_BETA.ELF")
           b=p.read_bytes()
           assert b[:4]==b'\x7fELF'
           assert int.from_bytes(b[18:20],'little')==8
-          assert b'PDIM XMB GAME INSTALLER 0.5A - HDD (META RO)' in b
+          assert b'PDIM XMB GAME INSTALLER 0.5A USB (META RO)' in b
           assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' not in b
           assert b'FINAL CONFIRM: HOLD L1 + R1 AND PRESS X' in b
           assert b'KELF SOURCE/RAM NOT VERIFIED; WRITES BLOCKED' in b
@@ -278,13 +292,13 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: PDIM-XMB-GAME-INSTALLER-v0.5A-READONLY-META-PREVIEW
-          path: out/read-only/PDIM_XMB_GAME_INSTALLER_v0.5A_READ_ONLY.ELF
+          name: PDIM-XMB-GAME-INSTALLER-v0.5A-USB-READONLY
+          path: out/read-only/PDIM_XMB_GAME_INSTALLER_v0.5A_USB_READ_ONLY.ELF
           if-no-files-found: error
           retention-days: 21
       - uses: actions/upload-artifact@v4
         with:
-          name: PDIM-XMB-GAME-INSTALLER-v0.5A-WRITE-BETA-UNTESTED
-          path: out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.5A_WRITE_BETA.ELF
+          name: PDIM-XMB-GAME-INSTALLER-v0.5A-USB-WRITE-BETA-UNTESTED
+          path: out/write-beta/PDIM_XMB_GAME_INSTALLER_v0.5A_USB_WRITE_BETA.ELF
           if-no-files-found: error
           retention-days: 21
