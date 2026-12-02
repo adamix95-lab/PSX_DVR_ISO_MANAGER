@@ -8,7 +8,15 @@
  * DEV NOTE: This is an APPLICATION partition only. dvr_pfs0:/ISO remains
  * a separate Sony DVR file store and is never writable by the Manager.
  */
-#if defined(DESR_HDD_PREVIEW) || defined(DESR_HDD_TEST)
+#if defined(DESR_XMB05_HTTPS)
+/* Isolated XMB v0.5B cover worker. USB ONLY; no PFS/APA writes.
+ * Existing HDD 1.2 and USB 1.2 production roots are unchanged. */
+#define DESR_APP_VARIANT "0.5B XMB USB HTTPS"
+#define DESR_APP_ROOT "mass0:/PDIM_XMB/"
+#define DESR_APP_READONLY 0
+#define DESR_APP_SYSTEM_NEUTRINO "pfs1:/neutrino_hdd.elf"
+#define DESR_APP_ENGLISH_NEUTRINO "pfs1:/neutrino_hdd_lang.elf"
+#elif defined(DESR_HDD_PREVIEW) || defined(DESR_HDD_TEST)
 #if (defined(DESR_HDD12_TARGET) || defined(DESR_HDD_V12_PRODUCTION)) && defined(DESR_HDD12_HTTPS)
 #define DESR_APP_VARIANT "1.2 HDD"
 #elif defined(DESR_HDD12_TARGET)
