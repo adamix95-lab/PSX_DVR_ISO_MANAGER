@@ -26,8 +26,9 @@ typedef struct {
 int sg_meta_parse(const char *data,size_t bytes,const char *expected_id,
                   sg_game_metadata *out);
 
-/* Reads PP.DVRISO/GAME_DATA/<ID>.TXT using read-only PFS mount.
- * 1=record, 0=not found, -2=invalid, -3=IO/mount failure.
- * No APA/PFS writes and never changes any mounted target. */
+/* Reads only mass0:/PDIM_XMB/GAME_DATA/<ID>.TXT, with fallback to
+ * mass0:/DESR_DVR/GAME_DATA/<ID>.TXT (USB PDIM 1.2 layout).
+ * 1=record, 0=not found, -2=invalid, -3=USB read error.
+ * No HDD source mount, no APA/PFS writes. */
 int sg_meta_read_game(const sg_game *game,sg_game_metadata *out);
 #endif
