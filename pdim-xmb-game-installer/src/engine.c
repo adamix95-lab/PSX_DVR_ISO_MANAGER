@@ -9,6 +9,7 @@
 #include "cover_index.h"
 #include "sg_policy.h"
 #include "sg_metadata.h"
+#include "sg_usb_assets.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -99,18 +100,23 @@ static int mount_source(void) {
 static void unmount_source(void) {
   if(src_mounted){fileXioUmount("pfs1:");src_mounted=0;}
 }
-/* 0.5A: read advisory metadata from the existing PP.DVRISO only.
- * Never writes a PFS file or changes the XMB installer output format.
- * Existing 0.4 shortcut verification stays exact-byte compatible. */
+/* 0.5 USB-first: the TXT cache remains on the same FAT32 USB drive as
+ * the standalone ELF. No mount, read or write to PP.DVRISO is necessary
+ * for R1; previous PDIM USB 1.2 DESR_DVR/ files are an optional fallback.
+ * A present but invalid top-priority file is rejected, not silently replaced. */
 int sg_meta_read_game(const sg_game *game,sg_game_metadata *out) {
   if(!out)return -2;
   memset(out,0,sizeof(*out));
   if(!game || !desr_valid_game_id(game->game_id))return -2;
-  if(mount_source()<0)return -3;
   char path[96],data[SG_META_MAX_BYTES+1];
-  snprintf(path,sizeof(path),"pfs1:/GAME_DATA/%s.TXT",game->game_id);
-  int fd=fileXioOpen(path,FIO_O_RDONLY,0);
-  if(fd<0){unmount_source();return 0;}
+  int fd=-1;
+  for(unsigned root=0;root<2;root++) {
+    if(!sg_usb_asset_path(root,SG_USB_METADATA,game->game_id,
+                          path,sizeof(path)))return -2;
+    fd=fileXioOpen(path,FIO_O_RDONLY,0);
+    if(fd>=0)break;
+  }
+  if(fd<0)return 0;
   size_t used=0;
   int last=0;
   while(used<sizeof(data)) {
@@ -119,7 +125,6 @@ int sg_meta_read_game(const sg_game *game,sg_game_metadata *out) {
     used+=(size_t)n;
   }
   int closed=fileXioClose(fd);
-  unmount_source();
   if(last<0 || closed<0)return -3;
   if(used>SG_META_MAX_BYTES)return -2;
   return sg_meta_parse(data,used,game->game_id,out)?1:-2;
@@ -176,17 +181,51 @@ static void make_partition(sg_game *g) {
                                 g->partition,sizeof(g->partition)))
     if(g)g->partition[0]=0;
 }
+/* USB-first ART: mass0:/PDIM_XMB, then existing PDIM USB 1.2
+ * mass0:/DESR_DVR, then optional PP.DVRISO ART (read-only fallback).
+ * A present USB file is preferred even if corrupt: full PNG decode in
+ * preflight/install will then fail CLOSED before APA creation. */
+static int sg_cover_source_path(const char *id,char *out,size_t cap) {
+  char candidate[96];
+  if(!out||!cap)return 0;
+  out[0]=0;
+  if(!desr_valid_game_id(id))return 0;
+  for(unsigned root=0;root<2;root++) {
+    if(!sg_usb_asset_path(root,SG_USB_COVER,id,candidate,sizeof(candidate)))
+      return 0;
+    int fd=fileXioOpen(candidate,FIO_O_RDONLY,0);
+    if(fd>=0) {
+      fileXioClose(fd);
+      size_t n=strlen(candidate);
+      if(n>=cap)return 0;
+      memcpy(out,candidate,n+1);
+      return 1;
+    }
+  }
+  if(src_mounted) {
+    int n=snprintf(candidate,sizeof(candidate),"pfs1:/ART/%s_COV.png",id);
+    if(n>0 && (size_t)n<sizeof(candidate)) {
+      int fd=fileXioOpen(candidate,FIO_O_RDONLY,0);
+      if(fd>=0) {
+        fileXioClose(fd);
+        if((size_t)n>=cap)return 0;
+        memcpy(out,candidate,(size_t)n+1);
+        return 1;
+      }
+    }
+  }
+  return 0;
+}
 static int is_png(const char *id) {
   char p[96];
-  if(!desr_valid_game_id(id))return 0;
-  snprintf(p,sizeof(p),"pfs1:/ART/%s_COV.png",id);
+  if(!sg_cover_source_path(id,p,sizeof(p)))return 0;
   int fd=fileXioOpen(p,FIO_O_RDONLY,0);
   if(fd<0)return 0;
   unsigned char sig[8];
   int n=fileXioRead(fd,sig,8);
-  fileXioClose(fd);
+  int closed=fileXioClose(fd);
   static const unsigned char magic[8]={137,80,78,71,13,10,26,10};
-  return n==8 && !memcmp(sig,magic,8);
+  return closed>=0 && n==8 && !memcmp(sig,magic,8);
 }
 /* Only trust exact ISO-filename matches; never infer IDs from names.
  * Same PSXCOV1 and PSXCOVSCAN1 formats used by the hardware-tested PDIM.
@@ -235,8 +274,8 @@ static void parse_cover_index(const char *name,int source) {
     p=nl+1;
   }
 }
-static void parse_scan_report(void) {
-  int size=read_metadata_file("pfs1:/COVER_SCAN.LOG",idx,sizeof(idx));
+static void parse_scan_report(const char *name) {
+  int size=read_metadata_file(name,idx,sizeof(idx));
   static const char header[]="PSXCOVSCAN1\n";
   if(size<(int)sizeof(header)-1 ||
      memcmp(idx,header,sizeof(header)-1))return;
@@ -266,10 +305,10 @@ int sg_resolve_selected(sg_game *g) {
   if(rc<0)return -62;
   if(rc==2)return -66;
   if(rc!=1||!desr_valid_game_id(id))return -67;
-  if(mount_source()<0)return -11;
+  int mounted=mount_source()==0; /* optional HDD ART fallback only */
   int cover=is_png(id);
-  unmount_source();
-  if(!cover)return -30; /* ART may be fetched using PDIM HTTPS first. */
+  if(mounted)unmount_source();
+  if(!cover)return -30; /* USB ART can be supplied without touching PP.DVRISO. */
   memcpy(g->game_id,id,SG_ID);
   g->id_source=SG_ID_SOURCE_ISO;
   g->cover_available=1;
@@ -299,11 +338,25 @@ int sg_scan(void) {
   int closed=fileXioDclose(dd);
   if(n<0||closed<0)return -10;
   qsort(sg_games,sg_count,sizeof(sg_games[0]),compare_name);
-  if(mount_source()<0)return -11;
-  parse_cover_index("pfs1:/COVERS.IDX",SG_ID_SOURCE_INDEX);
-  parse_cover_index("pfs1:/COVERS.BAK",SG_ID_SOURCE_BACKUP);
-  parse_scan_report();
-  unmount_source();
+  /* Read USB indexes first. These are the same PSXCOV1/PSXCOVSCAN1
+   * files as PDIM, kept alongside our ELF on FAT32 USB. */
+  for(unsigned root=0;root<2;root++) {
+    char path[96];
+    if(sg_usb_asset_path(root,SG_USB_INDEX,NULL,path,sizeof(path)))
+      parse_cover_index(path,SG_ID_SOURCE_INDEX);
+    if(sg_usb_asset_path(root,SG_USB_BACKUP,NULL,path,sizeof(path)))
+      parse_cover_index(path,SG_ID_SOURCE_BACKUP);
+    if(sg_usb_asset_path(root,SG_USB_SCAN_LOG,NULL,path,sizeof(path)))
+      parse_scan_report(path);
+  }
+  /* Existing 0.4 HDD indexes remain an optional read-only fallback.
+   * If PP.DVRISO cannot be mounted, USB scan/metadata still works. */
+  if(mount_source()==0) {
+    parse_cover_index("pfs1:/COVERS.IDX",SG_ID_SOURCE_INDEX);
+    parse_cover_index("pfs1:/COVERS.BAK",SG_ID_SOURCE_BACKUP);
+    parse_scan_report("pfs1:/COVER_SCAN.LOG");
+    unmount_source();
+  }
   /* The new name uses only Game ID, regardless of the ISO filename.
    * Two different ISO files with the same ID share one APA name, so
    * reject ALL entries with a conflicting target rather than overwrite. */
@@ -413,11 +466,11 @@ int sg_preflight(const sg_game *g,int lang) {
   if(rc==0) {
     /* Preflight must reject a damaged/unexpected source cover BEFORE APA
      * creation. The normalized PDIM HTTPS output is exactly 140x200. */
-    if(mount_source()<0)return -11;
+    int mounted=mount_source()==0; /* optional local HDD ART only */
     char art[96];
-    snprintf(art,sizeof(art),"pfs1:/ART/%s_COV.png",g->game_id);
-    int png=sg_png_validate_source(art);
-    unmount_source();
+    int located=sg_cover_source_path(g->game_id,art,sizeof(art));
+    int png=located?sg_png_validate_source(art):-1;
+    if(mounted)unmount_source();
     return png<0?-64:(iso==SG_ISO_ID_MATCH?0:
                         iso==SG_ISO_ID_INDEX_READER?5:3);
   }
@@ -454,7 +507,10 @@ int sg_install_core(const sg_game *g,int lang) {
   if(target!=0)return target==-2?-68:-50; /* existing/legacy target never modified */
   /* Require an intact source ART PNG and Neutrino before any APA change. */
   if(mount_source()<0)return -11;
-  char src[100];snprintf(src,sizeof(src),"pfs1:/ART/%s_COV.png",g->game_id);
+  char src[100];
+  if(!sg_cover_source_path(g->game_id,src,sizeof(src))) {
+    unmount_source();return -30;
+  }
   uint32_t source_size=0,source_crc=0;
   if(sg_crc_file(src,&source_size,&source_crc)<0||source_size<64||source_size>2000000u) {
     unmount_source();return -30;
