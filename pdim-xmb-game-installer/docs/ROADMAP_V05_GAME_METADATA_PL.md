@@ -1,6 +1,6 @@
 # PDIM XMB GAME INSTALLER 0.5 — metadane i grafiki z internetu (plan)
 
-**Stan:** plan następnego etapu, **nie implementacja**. Wersja 0.4 najpierw musi ukończyć na DESR-7000 test pojedynczego nowego skrótu z XMB. Oficjalny PDIM 1.2 HDD/USB i sprawdzone instalatory pozostają nietknięte.
+**Stan (2026-12-02):** plan następnego etapu, **nie implementacja**. Wersja 0.4 osiągnęła **HARDWARE PASS dla nowego skrótu XMB na trzech grach (BLACK, Killzone, Cold Fear): SQUARE przed/po, widoczność w XMB, uruchomienie z XMB — 3/3**. Tym samym można rozpocząć etap 0.5 na osobnej gałęzi, pozostawiając 0.4 i oficjalny PDIM 1.2 HDD/USB bez zmian. Nie oznacza to jeszcze testu metadanych czy okładek pobieranych przez instalator. [Wyniki 0.4](TEST_V04_NEW_SHORTCUT_PL.md).
 
 ## Cel użytkowy
 
