@@ -4,11 +4,14 @@
  */
 #include "sg_installer.h"
 #include "sg_metadata.h"
+#include "sg_policy.h"
+#include "sg_usb_assets.h"
 #include "sg_exec_probe.h"
 #include "sg_kelf_payload.h"
 #include <libcdvd.h>
 #include <debug.h>
 #include <libpad.h>
+#include <elf-loader.h>
 #include <loadfile.h>
 #include <sbv_patches.h>
 #include <sifrpc.h>
@@ -196,7 +199,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.5A USB (META RO)\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.5B USB HTTPS\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -240,6 +243,8 @@ static void display(void) {
   scr_setXY(2,21);
   scr_printf("R1        : GAME INFO FROM USB (READ ONLY)\n");
   scr_setXY(2,22);
+  scr_printf("R2        : DOWNLOAD SELECTED COVER HTTPS -> USB\n");
+  scr_setXY(2,23);
   scr_printf("CIRCLE    : EXIT\n");
   scr_setXY(2,25);
   scr_printf("WARNING: APA WRITES. VERIFY FULL SECTOR BACKUP.");
@@ -323,6 +328,79 @@ static void show_metadata(const sg_game *g) {
   for(;;)if(poll_keys()&(PAD_CROSS|PAD_CIRCLE))break;
 }
 
+/* 0.5B worker is a separate ELF with its OWN isolated IOP reset, NETFIX
+ * PS2SDK, pinned wolfSSL/Roughtime/CA and FAT .PART readback+rename.
+ * Only validates and writes a *new* cover on USB, never APA/PFS.
+ * The standalone XMB installer still owns every explicit APA operation.
+ */
+#define SG_COVER_HTTPS_WORKER "mass0:/PDIM_XMB/COVER_HTTPS_V05.ELF"
+static void download_selected_cover(sg_game *g) {
+  char ticks_arg[9],path[96],probe[96];
+  char *args[3]={"0",ticks_arg,NULL};
+  unsigned int ticks;
+  int fd,rc;
+  if(!g) return;
+  if(!g->game_id[0]) {
+    /* Only the selected ISO is scanned; a found ID is not guessed from
+     * an arbitrary filename or URL. No ART prerequisite for downloads. */
+    char found[SG_ID]={0};
+    rc=sg_probe_iso_id(g->filename,found);
+    if(rc!=1) {
+      scr_clear();
+      scr_printf("NO VERIFIED GAME ID. USE PDIM COVERS.IDX ON USB.\n");
+      pause_result(-67);
+      return;
+    }
+    memcpy(g->game_id,found,SG_ID);
+    g->id_source=SG_ID_SOURCE_ISO;
+    if(!sg_target_partition(g->filename,g->game_id,
+                            g->partition,sizeof(g->partition))) {
+      pause_result(-65);
+      return;
+    }
+  }
+  if(!sg_usb_asset_path(0,SG_USB_COVER,g->game_id,path,sizeof(path)) ||
+     !sg_usb_asset_path(1,SG_USB_COVER,g->game_id,probe,sizeof(probe))) {
+    pause_result(-65);
+    return;
+  }
+  fd=fileXioOpen(path,FIO_O_RDONLY,0);
+  if(fd<0)fd=fileXioOpen(probe,FIO_O_RDONLY,0);
+  if(fd>=0) {
+    fileXioClose(fd);
+    scr_clear();
+    scr_printf("USB COVER ALREADY PRESENT FOR %s\n",g->game_id);
+    scr_printf("NO NETWORK OR FILE WRITE NEEDED\n");
+    pause_result(0);
+    return;
+  }
+  scr_setbgcolor(0x000000);scr_setfontcolor(0xffffff);scr_clear();
+  scr_printf("HTTPS DOWNLOAD - ONE COVER ONLY\n");
+  scr_printf("ID: %s\n",g->game_id);
+  scr_printf("TO: mass0:/PDIM_XMB/ART/%s_COV.png\n",g->game_id);
+  scr_printf("HTTPS worker: pinned CA, signed UTC, PNG CRC\n");
+  scr_printf("ONLY NEW USB ART .PART FILES; NO APA/PFS WRITE\n");
+  scr_printf("X: CONNECT AND DOWNLOAD    O: CANCEL\n");
+  clear_keys();
+  for(;;) {
+    unsigned k=poll_keys()&0xffffu;
+    if(k&PAD_CIRCLE)return;
+    if(k&PAD_CROSS)break;
+  }
+  /* COP0 Count is an input to the already hardware-tested CPU-entropy
+   * expansion in the worker; no weak test fallback or reused seed file. */
+  __asm__ volatile ("mfc0 %0, $9" : "=r" (ticks));
+  snprintf(ticks_arg,sizeof(ticks_arg),"%08x",ticks);
+  args[2]=g->game_id;
+  rc=LoadELFFromFile(SG_COVER_HTTPS_WORKER,3,args);
+  /* Successful LoadELFFromFile transfers execution, never returns here.
+   * If ELF is absent, show the error without touching the HDD. */
+  scr_clear();
+  scr_printf("HTTPS WORKER LOAD FAILED: %d\n",rc);
+  scr_printf("CHECK USB:/PDIM_XMB/COVER_HTTPS_V05.ELF\n");
+  pause_result(rc<0?rc:-744);
+}
+
 #if !SG_SAFE_RO_BUILD
 static int confirm_apa(const sg_game *g,int is_xmb) {
   /* Reject an invalid source BEFORE warning, and recheck after explicit
@@ -384,7 +462,7 @@ int main(void) {
   sg_kelf_crc_entry=sg_kelf_compressed_crc();
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.5A USB - METADATA\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.5B USB HTTPS\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
@@ -433,6 +511,7 @@ int main(void) {
     if(!sg_count)continue;
     const sg_game *g=&sg_games[selected];
     if(keys&PAD_R1){show_metadata(g);continue;}
+    if(keys&PAD_R2){download_selected_cover(&sg_games[selected]);continue;}
     if(keys&PAD_SQUARE){
       scr_clear();
       scr_printf("READ-ONLY PREFLIGHT: %s\n",g->partition);
