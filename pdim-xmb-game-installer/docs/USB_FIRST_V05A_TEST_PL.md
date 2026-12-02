@@ -1,6 +1,6 @@
 # PDIM XMB GAME INSTALLER 0.5A USB-FIRST — test na Sony PSX DESR-7000
 
-**Status:** osobny eksperymentalny wariant. Bazuje na 0.5A (R1: GAME INFO), z pełnym odczytem metadanych i okładek z pendrive'a. Sprawdzony na konsoli instalator 0.4 pozostaje niezmieniony. Najpierw test wyłącznie READ ONLY.
+**Wynik testu sprzętowego — 2026-12-02: USB-FIRST PASS (zgłoszenie użytkownika).** Użytkownik potwierdził na Sony PSX DESR-7000, że wariant USB-first działa. Dotyczy to działania testowanego wariantu aplikacji z plikami na pendrivie; nie otrzymaliśmy osobnego raportu wszystkich kodów SQUARE, poszczególnych pól R1, okładek ani operacji zapisu APA/PFS w 0.5A, dlatego nie oznaczamy tych podtestów indywidualnie jako zaliczone. Wersja 0.4 zachowuje osobny HARDWARE PASS dla tworzenia skrótów i startu BLACK/Killzone/Cold Fear z XMB (3/3).
 
 ## Jeden pendrive FAT32 — bez kopiowania GAME_DATA/ART na PP.DVRISO
 
