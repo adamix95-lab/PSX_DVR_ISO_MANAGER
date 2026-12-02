@@ -1,3 +1,13 @@
+# PDIM XMB GAME INSTALLER 0.5B — native HTTPS cover to USB (test)
+
+**Experimental branch:** `feature/xmb-v05b-usb-https-cover-worker`. **R2** launches a separate verified-time wolfSSL worker to fetch one selected Game ID cover from pinned HTTPS sources into `mass0:/PDIM_XMB/ART/` using FAT exclusive create, `.PART` readback and rename. The installer remains independent of the network stack.
+
+**APA read-only first:** X and TRIANGLE are disabled in the initial test. R2 can write a new **USB PNG only**. Never overwrite an existing cover or modify the DVR ISO, `PP.DVRISO`, or an XMB shortcut. R1 still reads game metadata from USB cache; direct HTTPS metadata transfer is **not yet implemented**.
+
+**Guide (Polish):** [Native HTTPS v0.5B DESR test](docs/TEST_V05B_USB_HTTPS_PL.md). Hardware-verified 0.4 and 0.5A USB-first remain unchanged.
+
+---
+
 # PDIM XMB GAME INSTALLER 0.5A — USB FIRST (experimental)
 
 The standalone ELF, game metadata, 140x200 PNG covers and Game ID indexes can all live under `mass0:/PDIM_XMB/` on one FAT32 USB device. Existing USB Manager 1.2 files under `mass0:/DESR_DVR/` are supported as fallback. No metadata or artwork needs to be copied into `PP.DVRISO`.
