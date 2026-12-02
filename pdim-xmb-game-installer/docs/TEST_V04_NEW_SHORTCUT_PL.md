@@ -59,4 +59,12 @@ Na DESR-7000 użytkownik sprawdził SQUARE przed instalacją oraz ponownie po wy
 
 Interpretacja: `PASS (3)` oznacza nowy cel i Game ID z indeksu; `PASS (2)` — pozytywnie zweryfikowane pliki zainstalowanego skrótu i indeksowe Game ID; `PASS (0)` oznacza nowy cel ze zgodnym Game ID odczytanym z ISO; `PASS (1)` — istniejący skrót zweryfikowany także pod względem identyfikatora odczytanego z ISO. Są to **udane weryfikacje preflight / PFS payload**, nie pełne potwierdzenie uruchamiania skrótów z XMB.
 
-**Otwarty krok:** użytkownik nie przekazał jeszcze wyników TRIANGLE (rejestracja PPAA w XMB), widoczności okładki/nazwy w XMB ani uruchomienia gier przez skróty. Nie nadawaj statusu `0.4 FULL HARDWARE PASS` przed potwierdzeniem tych kroków. W szczególności po `PASS (2)` nie należy reinstalować ani formatować partycji.
+**AKTUALIZACJA — XMB BOOT HARDWARE PASS (2026-12-02).** Użytkownik potwierdził na fizycznym Sony PSX DESR-7000, że **każda z trzech gier (BLACK, Killzone, Cold Fear) jest widoczna w XMB i poprawnie uruchamia się z poziomu XMB**. W połączeniu z raportami SQUARE przed/po instalacji daje to **0.4 XMB SHORTCUT CORE END-TO-END HARDWARE PASS: 3/3** dla przetestowanych tytułów. Użytkownik nie podał osobno wyglądu okładek, szczegółowych wyników TRIANGLE ani testów niezależnej stabilności po wielu restartach, dlatego **nie oznaczamy jakości okładek lub dodatkowych testów regresji jako potwierdzonych**. Udział TRIANGLE i rejestracji nagłówków PPAA jest zgodny z działającą ścieżką instalacji XMB, ale bez odrębnego raportu ekranu nie zapisujemy liczbowego kodu PASS przy TRIANGLE.
+
+| Gra | SQUARE przed | SQUARE po | Widoczność w XMB | Start gry z XMB |
+| --- | --- | --- | --- | --- |
+| BLACK / `SLES_538.86` | `PASS (3)` | `PASS (2)` | PASS | PASS |
+| Killzone / `SCUS_974.02` | `PASS (3)` | `PASS (2)` | PASS | PASS |
+| Cold Fear / `SLUS_210.47` | `PASS (0)` | `PASS (1)` | PASS | PASS |
+
+**Decyzja rozwojowa:** instalator 0.4 przechodzi test kluczowego łańcucha nowa partycja → pliki PFS → skrót w XMB → uruchomienie gry na 3/3 tytułach. Można rozpocząć osobny etap **0.5 ONLINE METADATA & COVERS**, zachowując sprawdzony wariant 0.4 jako punkt odniesienia; oficjalne wydanie/tag i szersza kompatybilność wymagają osobnej decyzji. Nie nadpisywać istniejących skrótów ani nie zmieniać działającego PDIM 1.2.
