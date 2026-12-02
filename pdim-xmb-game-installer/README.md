@@ -1,3 +1,14 @@
+# PDIM XMB GAME INSTALLER 0.5A — ONLINE METADATA (M1 TEST)
+
+**Development only — branch `feature/xmb-v05-online-metadata-m1`.** The experimental PC helper fetches a PSXDatacenter record via HTTPS by Game ID and writes a strict `PDIM_META_V1` cache file. Copy it to `PP.DVRISO/GAME_DATA/` and use **R1** in the standalone installer to inspect it **read-only**. The previously tested XMB installation and boot chain from 0.4 has not been changed.
+
+**Not yet implemented:** native PSX HTTPS download of metadata or missing covers, automatic XMB `res/info.sys` upgrades, and a 0.5 hardware test. Neither 0.5A build should be considered an official release. Use the `READ_ONLY` ELF for the first hardware test; the `WRITE_BETA` artifact is not intended for initial testing.
+
+See [0.5A setup and hardware test (Polish)](docs/TEST_V05A_METADATA_PL.md), [0.5 roadmap](docs/ROADMAP_V05_GAME_METADATA_PL.md), and [0.4 hardware PASS (three games)](docs/TEST_V04_NEW_SHORTCUT_PL.md).
+
+---
+
+## Preserved 0.4 reference documentation
 # PDIM XMB GAME INSTALLER 0.4 BETA — guarded per-game XMB shortcut installer
 
 **Development branch:** `feature/xmb-v04-safe-test-v05-metadata-plan`. GitHub Actions compiles separate `READ_ONLY` (`SAFE_RO=1`) and `WRITE_BETA` (`SAFE_RO=0`) ELFs. **Hardware PASS on Sony PSX DESR-7000 (December 2, 2026): BLACK, Killzone, and Cold Fear (3/3) passed SQUARE before/after installation, appear in XMB, and boot successfully from their XMB shortcuts.** KELF reconstruction was previously hardware-tested as PASS. The backup requirement for any *new* APA write remains in force. [Test evidence and limits](docs/TEST_V04_NEW_SHORTCUT_PL.md).
