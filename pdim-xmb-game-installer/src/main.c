@@ -3,6 +3,7 @@
  * Do not format or delete an existing partition; preserve ART and CNF.
  */
 #include "sg_installer.h"
+#include "sg_metadata.h"
 #include "sg_exec_probe.h"
 #include "sg_kelf_payload.h"
 #include <libcdvd.h>
@@ -182,7 +183,7 @@ static void display(void) {
   scr_setfontcolor(0xffffff);
   scr_clear();
   scr_setXY(2,2);
-  scr_printf("PDIM XMB GAME INSTALLER 0.4 BETA - HDD\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.5A - HDD (META RO)\n");
   scr_setXY(2,4);
   scr_printf("Games: %d   Page %d/%d  Lang: %s\n",
     sg_count,sg_count?selected/12+1:0,sg_count?(sg_count+11)/12:0,
@@ -223,6 +224,8 @@ static void display(void) {
   scr_setXY(2,20);
   scr_printf("TRIANGLE  : REGISTER XMB (AFTER CORE PASS)\n");
 #endif
+  scr_setXY(2,21);
+  scr_printf("R1        : GAME INFO FROM CACHE (READ ONLY)\n");
   scr_setXY(2,22);
   scr_printf("CIRCLE    : EXIT\n");
   scr_setXY(2,25);
@@ -267,6 +270,46 @@ static void pause_result(int rc) {
   clear_keys();
   for(;;) if(poll_keys()&(PAD_CROSS|PAD_CIRCLE)) break;
 }
+/* 0.5A: metadata is fetched by the PC helper and transferred to GAME_DATA.
+ * On the PSX R1 only inspects the existing validated read-only cache.
+ * Never modifies XMB, CNF, GAME_DATA, ISO, APA or installed shortcuts. */
+static void show_metadata(const sg_game *g) {
+  sg_game_metadata m;
+  int rc=sg_meta_read_game(g,&m);
+  scr_setbgcolor(0x000000);
+  scr_setfontcolor(0xffffff);
+  scr_clear();
+  scr_setXY(2,2);
+  scr_printf("PDIM XMB GAME INSTALLER 0.5A - GAME INFO\n");
+  scr_setXY(2,4);
+  scr_printf("ISO: %.62s\n",g->filename);
+  scr_setXY(2,5);
+  scr_printf("GAME ID: %s\n",g->game_id[0]?g->game_id:"UNKNOWN");
+  scr_setXY(2,7);
+  if(rc==1) {
+    scr_printf("METADATA: VALID / SOURCE: PSXDatacenter\n");
+    scr_setXY(2,9);scr_printf("TITLE: %.64s\n",m.title);
+    scr_setXY(2,11);scr_printf("PUBLISHER: %.48s\n",m.publisher);
+    scr_setXY(2,12);scr_printf("DEVELOPER: %.48s\n",m.developer);
+    scr_setXY(2,13);scr_printf("GENRE: %.60s\n",m.genre);
+    scr_setXY(2,14);scr_printf("RELEASE: %.10s  REGION: %.15s\n",
+                             m.date,m.region);
+  } else if(rc==0) {
+    scr_printf("NO CACHED DATA FOR THIS GAME ID\n");
+    scr_setXY(2,10);scr_printf("USE PC TOOL AND COPY TXT TO PP.DVRISO/GAME_DATA\n");
+  } else if(rc==-2) {
+    scr_printf("CACHE INVALID OR WRONG GAME ID - IGNORED\n");
+  } else {
+    scr_printf("SOURCE PFS READ-ONLY ERROR - NO WRITES\n");
+  }
+  scr_setXY(2,18);
+  scr_printf("INFO ONLY - NO APA, PFS OR XMB WRITES\n");
+  scr_setXY(2,20);
+  scr_printf("X / O: RETURN TO GAME LIST\n");
+  clear_keys();
+  for(;;)if(poll_keys()&(PAD_CROSS|PAD_CIRCLE))break;
+}
+
 #if !SG_SAFE_RO_BUILD
 static int confirm_apa(const sg_game *g,int is_xmb) {
   /* Reject an invalid source BEFORE warning, and recheck after explicit
@@ -328,7 +371,7 @@ int main(void) {
   sg_kelf_crc_entry=sg_kelf_compressed_crc();
   init_scr();
   scr_setCursor(0);
-  scr_printf("PDIM XMB GAME INSTALLER 0.4 BETA\n");
+  scr_printf("PDIM XMB GAME INSTALLER 0.5A - METADATA CACHE\n");
   scr_printf("Initializing PSX HDD, USB, DVR modules (NO WRITES)...\n");
   int rc=setup_modules();
   if(rc<0) {
@@ -372,6 +415,7 @@ int main(void) {
     if(keys&PAD_RIGHT){if(sg_count)selected=(selected+12)<sg_count?selected+12:sg_count-1;continue;}
     if(!sg_count)continue;
     const sg_game *g=&sg_games[selected];
+    if(keys&PAD_R1){show_metadata(g);continue;}
     if(keys&PAD_SQUARE){
       scr_clear();
       scr_printf("READ-ONLY PREFLIGHT: %s\n",g->partition);
