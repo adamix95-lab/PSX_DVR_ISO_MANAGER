@@ -1,3 +1,14 @@
+# PDIM XMB GAME INSTALLER 0.5A — ONLINE METADATA (ETAP M1)
+
+**Gałąź rozwojowa: `feature/xmb-v05-online-metadata-m1`.** Dodałem narzędzie PC pobierające po HTTPS dane z PSXDatacenter na podstawie Game ID oraz ścisły format `PDIM_META_V1`. Po skopiowaniu pliku `.TXT` do `PP.DVRISO/GAME_DATA/` instalator pokazuje pod R1 informacje o grze **tylko do odczytu**. Dotychczasowy mechanizm APA/PFS i uruchamiania skrótów XMB z wersji 0.4 pozostaje bez zmian.
+
+**Ważne:** w 0.5A sam DESR **nie pobiera jeszcze** metadanych ani okładek przez HTTPS. Nie zmieniamy też automatycznie `res/info.sys`; to kolejne fazy. Pierwszy test na konsoli wykonujemy kompilacją `READ_ONLY`, a nie eksperymentalną `WRITE_BETA`. Dotychczasowe 0.4 ma potwierdzony HARDWARE PASS dla BLACK, Killzone i Cold Fear 3/3.
+
+Instrukcja: [test 0.5A na DESR](docs/TEST_V05A_METADATA_PL.md) i [plan pełnej wersji 0.5](docs/ROADMAP_V05_GAME_METADATA_PL.md).
+
+---
+
+## Dokumentacja zachowanego punktu odniesienia 0.4
 # PDIM XMB GAME INSTALLER 0.4 BETA — instalowanie nowych skrótów XMB
 
 **Gałąź rozwojowa:** `feature/xmb-v04-safe-test-v05-metadata-plan`. Workflow GitHub Actions przygotowuje osobne pliki `READ_ONLY` (`SAFE_RO=1`) i `WRITE_BETA` (`SAFE_RO=0`). **HARDWARE PASS (DESR-7000, 2 grudnia 2026): BLACK, Killzone i Cold Fear — 3/3 gier przeszły SQUARE przed/po instalacji, pojawiają się w XMB i uruchamiają się z XMB.** Odtwarzanie KELF również przeszło wcześniejszy test sprzętowy. Kopia sektorowa całego HDD pozostaje wymagana przed kolejnymi operacjami zapisu APA. [Szczegóły testów](docs/TEST_V04_NEW_SHORTCUT_PL.md).
