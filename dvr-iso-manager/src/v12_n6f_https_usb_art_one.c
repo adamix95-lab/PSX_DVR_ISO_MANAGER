@@ -1278,7 +1278,14 @@ static int fill_cpu_entropy(int argc, char **argv, n6g_batch_entropy entropy) {
   unsigned long launch_ticks;
   int rc;
 
-  if(argc!=3 || strlen(argv[2])!=8)return -735;
+#ifdef DESR_XMB05_HTTPS
+  /* XMB launcher passes language, COP0 ticks, then selected Game ID.
+   * argv[0] is the ELF path supplied by LoadELFFromFile. */
+  if(argc!=4 || !desr_valid_game_id(argv[3]))return -735;
+#else
+  if(argc!=3)return -735;
+#endif
+  if(strlen(argv[2])!=8)return -735;
   launch_ticks=strtoul(argv[2],&end,16);
   if(*end)return -735;
 
@@ -1302,8 +1309,13 @@ static void return_to_manager(int saved, int result, int english, char *details)
   snprintf(saved_arg,sizeof(saved_arg),"%d",saved);
   snprintf(result_arg,sizeof(result_arg),"%d",result);
   int loader_rc;
+#ifdef DESR_XMB05_HTTPS
+  scr_printf("Returning to USB XMB Installer...\n");
+  sleep(2);
+#else
   scr_printf("Returning to Manager 1.2 in 8 seconds...\n");
   sleep(8);
+#endif
   /* Do NOT place LoadELFFromFile inside a diagnostic printf: UI builds
    * intentionally suppress printf, but returning to Manager is essential.
    * Preserve the exact R4 loader argument contract and timing. */
@@ -1331,6 +1343,9 @@ int main(void) {
 #ifdef DESR_HDD12_HTTPS
   scr_printf("PSX DVR ISO MANAGER 1.2 HDD - MAX 50\n");
   scr_printf("DVR ISO: READ ONLY; ART: " HDD_DIAG_TARGET "/ART\n");
+#elif defined(DESR_XMB05_HTTPS)
+  scr_printf("PDIM XMB 0.5B - HTTPS ONE COVER TO USB\n");
+  scr_printf("SOURCE: VERIFIED ID, DEST: mass0:/PDIM_XMB/ART\n");
 #else
   scr_printf("N6G50 R3 BATCH HTTPS USB ART - MAX 50\n");
   scr_printf("DVR ISO: READ ONLY, HTTPS CONFIG: USB/DESR_DVR\n");
@@ -1370,6 +1385,30 @@ int main(void) {
 #endif
   if(rc==0 && !n6g_batch_entropy_valid(*entropy))rc=-516;
   if(rc==0)rc=read_ca_bundle();
+#ifdef DESR_XMB05_HTTPS
+  /* No DVR ISO sector scan here: the already hardware-tested installer
+   * resolves an exact, validated Game ID from its index or selected ISO.
+   * Only that ID is eligible for one new cover. No arbitrary URL inputs. */
+  if(rc==0) {
+    const char *selected=argc==4?argv[3]:NULL;
+    if(!desr_valid_game_id(selected)) {
+      rc=-742;
+    } else {
+      int present;
+      memcpy(n6_targets[0],selected,12);
+      memcpy(n6_current_id,selected,12);
+      iso_count=1;ids_count=1;
+      present=n6_usb_cover_present(selected);
+      if(present<0)rc=-533;
+      else {
+        missing=present?0:1;
+        targets=present?0:1;
+        scr_printf("SELECTED GAME ID=%s; COVER=%s\n",
+                   selected,present?"ALREADY ON USB":"MISSING");
+      }
+    }
+  }
+#else
   if(rc==0) {
     scr_printf("N6G50 SCAN DVR ISO READ-ONLY\n");
     targets=n6_scan_dvr(n6_targets,&iso_count,&ids_count,&missing);
@@ -1377,6 +1416,7 @@ int main(void) {
     else if(ids_count==0)rc=-562;
     else if(targets==0 && missing>0)rc=-561;
   }
+#endif
   if(rc==0 && targets>0) {
 #ifndef DESR_USB12_HTTPS
     int marker=fileXioOpen("mass0:/N6G.CAFIRST",FIO_O_RDONLY,0);
@@ -1407,11 +1447,17 @@ int main(void) {
 #ifdef DESR_HDD12_HTTPS
   scr_printf("N6G50 HTTPS HDD ART - FINAL RESULT\n");
   scr_printf("DVR ISO=%d ID=%d HDD MISSING AT START=%d\n",
+#elif defined(DESR_XMB05_HTTPS)
+  scr_printf("PDIM XMB 0.5B HTTPS USB ART - RESULT\n");
+  scr_printf("SELECTED=%s MISSING=%d\n",n6_current_id,missing);
 #else
   scr_printf("N6G50 HTTPS USB ART - FINAL RESULT\n");
   scr_printf("DVR ISO=%d ID=%d USB MISSING AT START=%d\n",
-#endif
              iso_count,ids_count,missing);
+#endif
+#ifdef DESR_HDD12_HTTPS
+             iso_count,ids_count,missing);
+#endif
   scr_printf("BATCH=%d ATTEMPTED=%d SAVED=%d UNAVAILABLE=%d\n",
              targets,attempted,saved,unavailable);
   scr_printf("LAST=%s HTTP=%d TLSERR=%d\n",n6_current_id,n6_http_rc,diag_ssl_error);
