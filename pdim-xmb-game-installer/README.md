@@ -1,6 +1,6 @@
 # PDIM XMB GAME INSTALLER 0.4 BETA — guarded per-game XMB shortcut installer
 
-**Development branch:** `feature/xmb-v04-safe-test-v05-metadata-plan`. GitHub Actions is configured to compile separate `READ_ONLY` (`SAFE_RO=1`) and `WRITE_BETA` (`SAFE_RO=0`) ELFs. The KELF decode has passed on DESR-7000, but **the new-partition XMB install path is not yet hardware-tested**. Do not use the write build before a full verified restorable sector backup.
+**Development branch:** `feature/xmb-v04-safe-test-v05-metadata-plan`. GitHub Actions compiles separate `READ_ONLY` (`SAFE_RO=1`) and `WRITE_BETA` (`SAFE_RO=0`) ELFs. **Hardware PASS on Sony PSX DESR-7000 (December 2, 2026): BLACK, Killzone, and Cold Fear (3/3) passed SQUARE before/after installation, appear in XMB, and boot successfully from their XMB shortcuts.** KELF reconstruction was previously hardware-tested as PASS. The backup requirement for any *new* APA write remains in force. [Test evidence and limits](docs/TEST_V04_NEW_SHORTCUT_PL.md).
 
 **Hardware baseline:** installer **0.1 HARDWARE PASS** on Sony PSX DESR-7000. The user successfully installed and launched **Killzone** from XMB. The earlier manual ICO XMB shortcut also worked.
 
@@ -22,7 +22,7 @@ Builds a **separate PlayStation 2 ELF**. It scans `dvr_pfs0:/ISO/` with the alre
 
 Sony PSX DESR hardware confirmed `KELF ZCHECK: PASS` and `KELF DECODE INIT=60A08352 NOW=60A08352 PASS` on 0.4 RO. The new WRITE BETA is a separate build, allowing X (create a new partition) and TRIANGLE (register XMB) after independent two-stage L1+R1+X confirmations. The KELF source must pass pinned CRC `60A08352` before SQUARE preflight, before APA creation, before writing `EXECUTE.ELF`, and immediately before XMB header writes. The target must still be absent at the moment of APA creation.
 
-**Only perform destructive hardware testing after a verified sector-by-sector backup of the Sony PSX HDD**. The existing Killzone shortcut remains unchanged and is not a suitable target for reinstalling. The next development milestone is 0.5 metadata and cover retrieval, after one new shortcut is successfully tested end-to-end from XMB.
+**Only perform further APA-write hardware testing after a verified sector-by-sector backup of the Sony PSX HDD**. The new 0.4 short-named Killzone shortcut, BLACK and Cold Fear were confirmed booting from XMB. The next separate development milestone is 0.5 metadata and cover retrieval; do not introduce experimental network code into the hardware-verified 0.4 baseline.
 
 ### Stage 0.4: protected KELF loading and fail-closed checks
 
