@@ -203,7 +203,7 @@ static void display(void) {
     scr_setXY(2,10);
     scr_printf("TARGET: %s\n",g->partition[0]?g->partition:"NOT AVAILABLE");
     scr_setXY(2,11);
-    scr_printf("COVER: %s\n",g->cover_available?"PDIM ART FOUND":"NO ART - PUT PNG ON USB");
+    scr_printf("COVER: %s\n",g->cover_available?"ART FOUND (USB/HDD)":"NO ART - ADD 140x200 PNG ON USB");
   } else {
     scr_setXY(2,7);
     scr_printf("NO DVR ISO GAMES FOUND. CHECK DVR STORAGE.\n");
@@ -296,7 +296,7 @@ static void show_metadata(const sg_game *g) {
                              m.date,m.region);
   } else if(rc==0) {
     scr_printf("NO CACHED DATA FOR THIS GAME ID\n");
-    scr_setXY(2,10);scr_printf("PUT TXT ON USB:/PDIM_XMB/GAME_DATA\n");
+    scr_setXY(2,10);scr_printf("PUT TXT ON mass0:/PDIM_XMB/GAME_DATA\n");
   } else if(rc==-2) {
     scr_printf("CACHE INVALID OR WRONG GAME ID - IGNORED\n");
   } else {
