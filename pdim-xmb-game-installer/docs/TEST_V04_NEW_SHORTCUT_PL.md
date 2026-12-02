@@ -46,3 +46,17 @@ Artefakt testowy ze starego workflow nie może być pomylony z instalacyjnym: os
 - Okładka musi być wcześniej pobrana przez **PDIM 1.2 HTTPS** do `PP.DVRISO/ART/<GAME_ID>_COV.png`.
 - Brak natywnego PSXDatacenter i brak pobierania opisów; `res/info.sys` korzysta z Game ID i nazwy pliku.
 - Internetowe metadane oraz grafiki specjalnie dla skrótów XMB są zaplanowane **dopiero po HARDWARE PASS nowej instalacji** w etapie 0.5.
+
+## Wyniki testów fizycznych — 2026-12-02 (od użytkownika)
+
+Na DESR-7000 użytkownik sprawdził SQUARE przed instalacją oraz ponownie po wykonaniu instalacji plików nowego skrótu:
+
+| Gra | Game ID | Docelowa nowa partycja | SQUARE przed | SQUARE po instalacji |
+| --- | --- | --- | --- | --- |
+| BLACK | `SLES_538.86` | `PP.SLES53886` | `PASS (3)` | `PASS (2)` |
+| Killzone | `SCUS_974.02` | `PP.SCUS97402` | `PASS (3)` | `PASS (2)` |
+| Cold Fear | `SLUS_210.47` | `PP.SLUS21047` | `PASS (0)` | `PASS (1)` |
+
+Interpretacja: `PASS (3)` oznacza nowy cel i Game ID z indeksu; `PASS (2)` — pozytywnie zweryfikowane pliki zainstalowanego skrótu i indeksowe Game ID; `PASS (0)` oznacza nowy cel ze zgodnym Game ID odczytanym z ISO; `PASS (1)` — istniejący skrót zweryfikowany także pod względem identyfikatora odczytanego z ISO. Są to **udane weryfikacje preflight / PFS payload**, nie pełne potwierdzenie uruchamiania skrótów z XMB.
+
+**Otwarty krok:** użytkownik nie przekazał jeszcze wyników TRIANGLE (rejestracja PPAA w XMB), widoczności okładki/nazwy w XMB ani uruchomienia gier przez skróty. Nie nadawaj statusu `0.4 FULL HARDWARE PASS` przed potwierdzeniem tych kroków. W szczególności po `PASS (2)` nie należy reinstalować ani formatować partycji.
