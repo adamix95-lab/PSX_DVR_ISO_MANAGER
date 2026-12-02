@@ -1,0 +1,173 @@
+name: PDIM XMB 0.5B isolated HTTPS cover worker (experimental)
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/xmb-v05b-usb-https-cover-worker]
+    paths:
+      - 'pdim-xmb-game-installer/**'
+      - 'dvr-iso-manager/**'
+      - '.github/workflows/build-pdim-xmb-v05b-https.yml'
+permissions:
+  contents: read
+jobs:
+  usb_https:
+    name: Build native TLS cover worker and safe XMB launcher
+    runs-on: ubuntu-latest
+    container: ghcr.io/ps2homebrew/ps2homebrew@sha256:673077792ed3824c9eba0854392b198d4c371f8bb689367aa0d05dfc5eccc598
+    steps:
+      - uses: actions/checkout@v4
+      - run: apk add --no-cache --force-overwrite cmake make build-base git python3 curl ca-certificates libpng-dev zlib-dev file coreutils unzip
+      - name: Save pinned stock SDK for standalone installer
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/stock-ps2sdk"
+          cp -aL "$PS2SDK"/. "$RUNNER_TEMP/stock-ps2sdk"/
+      - uses: actions/checkout@v4
+        with:
+          repository: ps2dev/ps2sdk
+          ref: d41ea62946e53d9a0c8788bb9eb8c8faf488b559
+          path: sdk-source
+      - uses: actions/checkout@v4
+        with:
+          repository: wolfSSL/wolfssl
+          ref: decea12e223869c8f8f3ab5a53dc90b69f436eb2
+          path: wolfssl-n5a
+      - uses: actions/checkout@v4
+        with:
+          repository: LoupVaillant/Monocypher
+          ref: 907e90ddd4c78f02e0d49e90384e4197f7dcdf26
+          path: monocypher-upstream
+      - uses: actions/checkout@v4
+        with:
+          repository: DanielFergisz/RepairBox-PSX-XMB-Apps-Installer
+          ref: df426622e29ed14445e5732ba0ef137c4f2c38ba
+          path: repairbox
+      - name: Pin official XMB KELF and CA bundle
+        run: |
+          set -eu
+          mkdir -p pdim-xmb-game-installer/assets package/PDIM_XMB/ART package/PDIM_XMB/GAME_DATA package/licenses
+          echo '5cdd4539464a2fe92d95d93692239c2bc80b9a99f0d7644d18ae66b756c68201  dvr-iso-manager/modules/dev9_ns.irx' | sha256sum -c -
+          curl -fL --retry 3 https://github.com/adamix95-lab/PSX_DVR_ISO_MANAGER/releases/download/1.2/PSX-DVR-ISO-Manager-v1.2.0-HDD-AUTO-OFFICIAL.zip -o /tmp/pdim-official.zip
+          unzip -p /tmp/pdim-official.zip PDIM_HDD_V12_INSTALLER/FILES/BOOT.ELF > pdim-xmb-game-installer/assets/BOOT.ELF
+          unzip -p /tmp/pdim-official.zip PDIM_HDD_V12_INSTALLER/FILES/EXECUTE.ELF > pdim-xmb-game-installer/assets/EXECUTE.ELF
+          echo '64e45abcd92b1096dc490d38fc0a20ac9959004a4286c4cb661f00019423b3ae  pdim-xmb-game-installer/assets/BOOT.ELF' | sha256sum -c -
+          echo 'b335a5010adc94635caf735b33229ce377f146f9c256974cc7fd2ebf38684b49  pdim-xmb-game-installer/assets/EXECUTE.ELF' | sha256sum -c -
+          curl -fL --retry 3 https://curl.se/ca/cacert-2026-11-05.pem -o package/PDIM_XMB/N4E.CA
+          echo '427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285  package/PDIM_XMB/N4E.CA' | sha256sum -c -
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/danielnuld/nuld/2951dc9d22541aa6a2d6c2fcf7705187e97eae92/LICENSE -o package/licenses/NULD-GPL-3.0.txt
+      - name: Host regression - one selected serial, protected USB write
+        run: |
+          set -eu
+          cc -std=c11 -O2 -Wall -Wextra -Werror -Ipdim-xmb-game-installer/include \
+            pdim-xmb-game-installer/src/sg_usb_assets.c pdim-xmb-game-installer/tests/test_sg_usb_assets.c -o /tmp/usb-assets
+          /tmp/usb-assets
+          python3 - <<'PY'
+          from pathlib import Path
+          worker=Path('dvr-iso-manager/src/v12_n6f_https_usb_art_one.c').read_text()
+          art=Path('dvr-iso-manager/src/net/n6_usb_art.c').read_text()
+          cmake=Path('dvr-iso-manager/usb12_worker.cmake').read_text()
+          root=Path('dvr-iso-manager/include/runtime_storage.h').read_text()
+          cover=Path('dvr-iso-manager/include/usb12_covers.h').read_text()
+          installer=Path('pdim-xmb-game-installer/src/main.c').read_text()
+          assert 'if(argc!=4 || !desr_valid_game_id(argv[3]))return -735;' in worker
+          assert 'selected=argc==4?argv[3]:NULL' in worker
+          assert 'memcpy(n6_targets[0],selected,12)' in worker
+          assert 'targets=present?0:1' in worker
+          assert 'n6_write_usb_art(n6_current_id,normalized,normalized_size)' in worker
+          assert 'n6g_roughtime_retry(' in worker
+          assert 'wolfSSL_CTX_set_verify(ctx,WOLFSSL_VERIFY_PEER' in worker
+          assert 'DESR_APP_ROOT "mass0:/PDIM_XMB/"' in root
+          assert 'DESR_USB12_MANAGER_ELF DESR_APP_ROOT "PDIM_XMB_GAME_INSTALLER.ELF"' in cover
+          assert 'N6G_USB_SAFE=1' in cmake
+          assert 'DESR_XMB05_HTTPS=1' in cmake
+          assert 'fileXioRename(part,dst)' in art and 'FIO_O_EXCL' in art
+          assert 'LoadELFFromFile(SG_COVER_HTTPS_WORKER,3,args)' in installer
+          assert 'if(keys&PAD_R2)' in installer and 'PAD_L1|PAD_R1' in installer
+          print('PASS: selected Game ID HTTPS, FatFs staging, strict TLS and separate APA')
+          PY
+      - name: Build pinned NETFIX SDK for native TLS worker
+        run: sh hdd-netfix/build_sdk.sh sdk-source
+      - name: Compile DESR-tested wolfSSL FastMath
+        run: |
+          set -eu
+          for patch in n5d_instrument_wolfssl n5e_instrument_senddata n5f_instrument_handshake n5g_instrument_tls13; do
+            python3 "dvr-iso-manager/tools/$patch.py" wolfssl-n5a
+          done
+          export CFLAGS='-DWC_RNG_SEED_CB=1 -DHAVE_SNI=1 -DWOLFSSL_GETRANDOM -DNO_WRITEV -DXINET_PTON\(...\)=0 -DFP_MAX_BITS=8192'
+          cmake -S wolfssl-n5a -B build-wolfssl-n5a \
+            -DWOLFSSL_SP_MATH_ALL=no -DWOLFSSL_FAST_MATH=yes -DWOLFSSL_ASM=no \
+            -DCMAKE_TOOLCHAIN_FILE="$PS2DEV/share/ps2dev.cmake" \
+            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/n5a-wolfssl" \
+            -DCMAKE_PREFIX_PATH="$PS2SDK/ports" \
+            -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release \
+            -DWOLFSSL_CRYPT_TESTS=OFF -DWOLFSSL_EXAMPLES=OFF \
+            -DWOLFSSL_CURL=ON -DWARNING_C_FLAGS=-w
+          cmake --build build-wolfssl-n5a -j2
+          cmake --install build-wolfssl-n5a
+          test -f n5a-wolfssl/lib/libwolfssl.a
+      - name: Build FAT driver with exclusive file creation
+        run: sh dvr-iso-manager/tools/build_n6g_fat.sh sdk-source "$GITHUB_WORKSPACE/n6g-bdmfs_fatfs.irx"
+      - name: Cross-build isolated USB HTTPS cover worker
+        run: |
+          set -eu
+          export V12_N4B_WOLFSSL_DIR="$GITHUB_WORKSPACE/n5a-wolfssl"
+          export V12_MONOCYPHER_SRC="$GITHUB_WORKSPACE/monocypher-upstream"
+          export V12_N6G_FAT_IRX="$GITHUB_WORKSPACE/n6g-bdmfs_fatfs.irx"
+          cmake -S dvr-iso-manager -B build-worker \
+            -DDESR_BUILD_USB12_WORKER=ON -DDESR_USB12_EMBEDDED_WORKER=ON \
+            -DDESR_USB12_USE_CPU_ENTROPY=ON -DDESR_USB12_SIMPLE_UI=ON \
+            -DDESR_XMB05_HTTPS=ON
+          cmake --build build-worker -j2 --target COVER_HTTPS_V12.ELF
+          mips64r5900el-ps2-elf-strip --strip-debug \
+            -o package/PDIM_XMB/COVER_HTTPS_V05.ELF build-worker/COVER_HTTPS_V12.ELF
+          strings package/PDIM_XMB/COVER_HTTPS_V05.ELF > /tmp/worker-strings
+          grep -Fx 'mass0:/PDIM_XMB/V12_NET.CNF' /tmp/worker-strings
+          grep -Fx 'mass0:/PDIM_XMB/N4E.CA' /tmp/worker-strings
+          grep -Fx 'mass0:/PDIM_XMB/PDIM_XMB_GAME_INSTALLER.ELF' /tmp/worker-strings
+          grep -F 'mass0:/PDIM_XMB/ART' /tmp/worker-strings
+          grep -Fx 'PDIM XMB 0.5B - HTTPS ONE COVER TO USB' /tmp/worker-strings
+          if grep -F 'hdd0:PP.DVRISO12' /tmp/worker-strings; then exit 1; fi
+          python3 - <<'PY'
+          from pathlib import Path
+          b=Path('package/PDIM_XMB/COVER_HTTPS_V05.ELF').read_bytes()
+          assert b[:4]==b'\x7fELF' and 100000<len(b)<10000000
+          assert b'DOWNLOAD COMPLETE' in b
+          print('PASS: isolated HTTPS MIPS ELF',len(b))
+          PY
+      - name: Cross-build APA-read-only XMB launcher using original stock PS2SDK
+        run: |
+          set -eu
+          export PS2SDK="$RUNNER_TEMP/stock-ps2sdk"
+          make -C pdim-xmb-game-installer SAFE_RO=1 VENDOR_IRX="$GITHUB_WORKSPACE/repairbox/irx" -j2 all
+          cp pdim-xmb-game-installer/build/PDIM_XMB_GAME_INSTALLER.ELF \
+            package/PDIM_XMB/PDIM_XMB_GAME_INSTALLER.ELF
+          python3 - <<'PY'
+          from pathlib import Path
+          b=Path('package/PDIM_XMB/PDIM_XMB_GAME_INSTALLER.ELF').read_bytes()
+          assert b[:4]==b'\x7fELF'
+          assert b'R2        : DOWNLOAD SELECTED COVER HTTPS -> USB' in b
+          assert b'READ-ONLY TEST BUILD: ALL APA/PFS WRITES DISABLED.' in b
+          assert b'mass0:/PDIM_XMB/COVER_HTTPS_V05.ELF' in b
+          print('PASS: APA-read-only XMB launcher MIPS ELF',len(b))
+          PY
+      - name: Package FAT32 USB test bundle
+        run: |
+          set -eu
+          cp release-tools/v1_2/V12_NET.CNF.example package/PDIM_XMB/V12_NET.CNF.example
+          cp pdim-xmb-game-installer/docs/TEST_V05B_USB_HTTPS_PL.md package/README_05B_PL.md
+          cp wolfssl-n5a/LICENSING package/licenses/WOLFSSL-LICENSING
+          cp wolfssl-n5a/COPYING package/licenses/WOLFSSL-COPYING
+          cp monocypher-upstream/LICENCE.md package/licenses/MONOCYPHER-LICENCE.md
+          cp sdk-source/LICENSE package/licenses/PS2SDK-LICENSE
+          printf '%s\n' "$GITHUB_SHA" > package/SOURCE_COMMIT
+          (cd package && find . -type f ! -name SHA256SUMS | LC_ALL=C sort | while read f; do sha256sum "$f"; done) > package/SHA256SUMS
+          (cd package && sha256sum -c SHA256SUMS)
+          cd package
+          python3 -m zipfile -c ../PDIM-XMB-v0.5B-USB-HTTPS-RO-TEST.zip PDIM_XMB README_05B_PL.md licenses SHA256SUMS SOURCE_COMMIT
+          cd ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PDIM-XMB-v0.5B-USB-HTTPS-RO-TEST
+          path: PDIM-XMB-v0.5B-USB-HTTPS-RO-TEST.zip
+          if-no-files-found: error
+          retention-days: 21
